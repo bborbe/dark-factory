@@ -14,6 +14,14 @@ Please choose versions by [Semantic Versioning](http://semver.org/).
 
 - fix: tolerate a bookkeeping stash conflict when the branch workflow switches onto a branch with divergent `specs/`. `setupInPlaceBranch` stashes the spec-status write on the source branch and pops it onto the spec's `branch: <X>` after the switch; when `<X>` carries a different committed version of the same file the pop has no common base and `git stash pop` exits 1, failing the prompt permanently at setup (`restore stashed bookkeeping: : git stash pop -- failed: exit status 1`). `StashPop` now resolves a conflicted pop in favour of the checked-out branch and drops the stash instead of returning the error — bookkeeping is metadata and must never fail the workflow — while a pop failure with no unmerged paths still returns the original error. The change applies to both `StashPop` callers (the cross-branch switch in `setupInPlaceBranch` and the same-branch merge in `syncWithRemoteViaDeps`), so a conflicting bookkeeping write is now dropped rather than failing the prompt on either path. Unmerged paths are read with `-z` so names carrying spaces or non-ASCII characters survive, and a delete/modify conflict keeps the branch's deletion. A regression test drives a real repo with divergent `specs/` across a branch switch and asserts the branch version is kept and the stash dropped.
 
+## v0.199.11
+
+- chore: update github.com/bborbe/http to v1.28.2, github.com/bborbe/time to v1.27.30
+
+## v0.199.10
+
+- chore: update github.com/bborbe/collection to v1.21.9, github.com/bborbe/errors to v1.7.1, github.com/bborbe/http to v1.28.0, github.com/bborbe/log to v1.7.10, github.com/bborbe/run to v1.13.0, github.com/bborbe/time to v1.27.29, github.com/bborbe/validation to v1.5.12
+
 ## v0.199.9
 
 - chore: remove orphaned section comments left in `.trivyignore` by the stale-ignore sweep

@@ -12,7 +12,7 @@ require (
 	github.com/bborbe/time v1.27.30
 	github.com/bborbe/validation v1.5.12
 	github.com/fsnotify/fsnotify v1.10.1
-	github.com/onsi/ginkgo/v2 v2.34.0
+	github.com/onsi/ginkgo/v2 v2.35.0
 	github.com/onsi/gomega v1.44.0
 	github.com/stretchr/testify v1.12.1
 	go.uber.org/goleak v1.3.0

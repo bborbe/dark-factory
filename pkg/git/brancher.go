@@ -64,9 +64,9 @@ type Brancher interface {
 	// (git fetch origin <branch>:<branch>).
 	FetchBranch(ctx context.Context, branch string) error
 	// FastForwardToOrigin advances the checked-out branch to origin/<branch>
-	// when the local branch is strictly behind it. A branch that has diverged
-	// (local commits not on origin) returns an error rather than rewriting
-	// history: the caller must not commit on top of a history the remote rejects.
+	// when it is strictly behind. A branch that is ahead is a no-op; one that has
+	// diverged (both sides advanced) returns an error rather than rewriting
+	// history, so the caller cannot commit on top of a history the remote rejects.
 	FastForwardToOrigin(ctx context.Context, branch string) error
 }
 

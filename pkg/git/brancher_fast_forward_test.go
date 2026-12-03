@@ -93,10 +93,12 @@ var _ = Describe("Brancher FastForwardToOrigin", func() {
 		writeIn("c.txt", "c\n")
 		gitIn(repoDir, "add", ".")
 		gitIn(repoDir, "commit", "-m", "C")
+		localTip := gitIn(repoDir, "rev-parse", "feature")
 
 		err := brancher.FastForwardToOrigin(ctx, "feature")
 		Expect(err).To(HaveOccurred())
-		Expect(err.Error()).To(ContainSubstring("fast-forward"))
+		Expect(err.Error()).To(ContainSubstring("Not possible to fast-forward"))
+		Expect(gitIn(repoDir, "rev-parse", "feature")).To(Equal(localTip))
 	})
 
 	It("turns the recorded non-fast-forward rejection into a clean push", func() {

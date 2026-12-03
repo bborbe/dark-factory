@@ -52,6 +52,11 @@ var _ = Describe("branchWorkflowExecutor setupInPlaceBranch", func() {
 			// Switch must be called (branch existed); CreateAndSwitch must not.
 			Expect(fakeBrancher.SwitchCallCount()).To(Equal(1))
 			Expect(fakeBrancher.CreateAndSwitchCallCount()).To(Equal(0))
+
+			// The stale-branch guard must run after the switch, on the same branch.
+			Expect(fakeBrancher.FastForwardToOriginCallCount()).To(Equal(1))
+			_, gotBranch := fakeBrancher.FastForwardToOriginArgsForCall(0)
+			Expect(gotBranch).To(Equal("dark-factory/test-prompt"))
 		})
 	})
 

@@ -475,8 +475,8 @@ func (r *realBrancher) StashPop(_ context.Context) error {
 	return nil
 }
 
-func (r *realBrancher) FastForwardToOrigin(_ context.Context, _ string) error {
-	return nil
+func (r *realBrancher) FastForwardToOrigin(_ context.Context, branch string) error {
+	return runGit(r.workDir, "merge", "--ff-only", "origin/"+branch)
 }
 
 func (r *realBrancher) MergeToDefault(_ context.Context, branch string) error {

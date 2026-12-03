@@ -86,6 +86,18 @@ type Brancher struct {
 	discardUncommittedInPathsReturnsOnCall map[int]struct {
 		result1 error
 	}
+	FastForwardToOriginStub        func(context.Context, string) error
+	fastForwardToOriginMutex       sync.RWMutex
+	fastForwardToOriginArgsForCall []struct {
+		arg1 context.Context
+		arg2 string
+	}
+	fastForwardToOriginReturns struct {
+		result1 error
+	}
+	fastForwardToOriginReturnsOnCall map[int]struct {
+		result1 error
+	}
 	FetchStub        func(context.Context) error
 	fetchMutex       sync.RWMutex
 	fetchArgsForCall []struct {
@@ -621,6 +633,68 @@ func (fake *Brancher) DiscardUncommittedInPathsReturnsOnCall(i int, result1 erro
 		})
 	}
 	fake.discardUncommittedInPathsReturnsOnCall[i] = struct {
+		result1 error
+	}{result1}
+}
+
+func (fake *Brancher) FastForwardToOrigin(arg1 context.Context, arg2 string) error {
+	fake.fastForwardToOriginMutex.Lock()
+	ret, specificReturn := fake.fastForwardToOriginReturnsOnCall[len(fake.fastForwardToOriginArgsForCall)]
+	fake.fastForwardToOriginArgsForCall = append(fake.fastForwardToOriginArgsForCall, struct {
+		arg1 context.Context
+		arg2 string
+	}{arg1, arg2})
+	stub := fake.FastForwardToOriginStub
+	fakeReturns := fake.fastForwardToOriginReturns
+	fake.recordInvocation("FastForwardToOrigin", []interface{}{arg1, arg2})
+	fake.fastForwardToOriginMutex.Unlock()
+	if stub != nil {
+		return stub(arg1, arg2)
+	}
+	if specificReturn {
+		return ret.result1
+	}
+	return fakeReturns.result1
+}
+
+func (fake *Brancher) FastForwardToOriginCallCount() int {
+	fake.fastForwardToOriginMutex.RLock()
+	defer fake.fastForwardToOriginMutex.RUnlock()
+	return len(fake.fastForwardToOriginArgsForCall)
+}
+
+func (fake *Brancher) FastForwardToOriginCalls(stub func(context.Context, string) error) {
+	fake.fastForwardToOriginMutex.Lock()
+	defer fake.fastForwardToOriginMutex.Unlock()
+	fake.FastForwardToOriginStub = stub
+}
+
+func (fake *Brancher) FastForwardToOriginArgsForCall(i int) (context.Context, string) {
+	fake.fastForwardToOriginMutex.RLock()
+	defer fake.fastForwardToOriginMutex.RUnlock()
+	argsForCall := fake.fastForwardToOriginArgsForCall[i]
+	return argsForCall.arg1, argsForCall.arg2
+}
+
+func (fake *Brancher) FastForwardToOriginReturns(result1 error) {
+	fake.fastForwardToOriginMutex.Lock()
+	defer fake.fastForwardToOriginMutex.Unlock()
+	fake.FastForwardToOriginStub = nil
+	fake.fastForwardToOriginReturns = struct {
+		result1 error
+	}{result1}
+}
+
+func (fake *Brancher) FastForwardToOriginReturnsOnCall(i int, result1 error) {
+	fake.fastForwardToOriginMutex.Lock()
+	defer fake.fastForwardToOriginMutex.Unlock()
+	fake.FastForwardToOriginStub = nil
+	if fake.fastForwardToOriginReturnsOnCall == nil {
+		fake.fastForwardToOriginReturnsOnCall = make(map[int]struct {
+			result1 error
+		})
+	}
+	fake.fastForwardToOriginReturnsOnCall[i] = struct {
 		result1 error
 	}{result1}
 }

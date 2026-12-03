@@ -111,14 +111,12 @@ func (e *branchWorkflowExecutor) setupInPlaceBranch(ctx context.Context, branch 
 	e.inPlaceDefaultBranch = defaultBranch
 	e.inPlaceBranch = branch
 
-	if err := e.deps.Brancher.FetchAndVerifyBranch(ctx, branch); err == nil {
-		if err := e.deps.Brancher.Switch(ctx, branch); err != nil {
-			return errors.Wrap(ctx, err, "switch to existing branch")
-		}
-	} else {
+	if err := e.deps.Brancher.FetchAndVerifyBranch(ctx, branch); err != nil {
 		if err := e.deps.Brancher.CreateAndSwitch(ctx, branch); err != nil {
 			return errors.Wrap(ctx, err, "create and switch to branch")
 		}
+	} else if err := e.switchToExistingBranch(ctx, branch); err != nil {
+		return err
 	}
 	if stashedSpecBookkeeping {
 		reachedPop = true
@@ -127,6 +125,24 @@ func (e *branchWorkflowExecutor) setupInPlaceBranch(ctx context.Context, branch 
 		}
 	}
 	log.From(ctx).Info("switched to branch for in-place execution", "branch", branch)
+	return nil
+}
+
+// switchToExistingBranch checks out a branch that already exists at origin and
+// brings the local branch up to the remote tip. The fetch that ran before this
+// updated origin/<branch> but not the local branch, so without the fast-forward
+// a stale local branch would diverge from the remote tip as soon as this run
+// commits on it, and the final push would be rejected non-fast-forward.
+func (e *branchWorkflowExecutor) switchToExistingBranch(
+	ctx context.Context,
+	branch string,
+) error {
+	if err := e.deps.Brancher.Switch(ctx, branch); err != nil {
+		return errors.Wrap(ctx, err, "switch to existing branch")
+	}
+	if err := e.deps.Brancher.FastForwardToOrigin(ctx, branch); err != nil {
+		return errors.Wrap(ctx, err, "fast-forward local branch to origin")
+	}
 	return nil
 }
 

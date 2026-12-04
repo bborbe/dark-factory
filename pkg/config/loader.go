@@ -124,6 +124,7 @@ type partialConfig struct {
 	DirtyFileThreshold     *int                 `yaml:"dirtyFileThreshold,omitempty"`
 	AutoApprovePrompts     *bool                `yaml:"autoApprovePrompts"`
 	AutoGeneratePrompts    *bool                `yaml:"autoGeneratePrompts"`
+	SpecScope              []string             `yaml:"specScope,omitempty"`
 	Backend                *Backend             `yaml:"backend"`
 	MaxPromptDuration      *string              `yaml:"maxPromptDuration"`
 	AutoRetryLimit         *int                 `yaml:"autoRetryLimit"`
@@ -392,6 +393,9 @@ func mergePartialSecurity(cfg *Config, partial *partialConfig) {
 	}
 	if partial.AutoGeneratePrompts != nil {
 		cfg.AutoGeneratePrompts = *partial.AutoGeneratePrompts
+	}
+	if len(partial.SpecScope) > 0 {
+		cfg.SpecScope = partial.SpecScope
 	}
 }
 

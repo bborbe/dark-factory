@@ -257,6 +257,7 @@ type Frontmatter struct {
 	PRURL              string `yaml:"pr-url,omitempty"`
 	Branch             string `yaml:"branch,omitempty"`
 	Issue              string `yaml:"issue,omitempty"`
+	Task               string `yaml:"task,omitempty"`
 	RetryCount         int    `yaml:"retryCount,omitempty"`
 	LastFailReason     string `yaml:"lastFailReason,omitempty"`
 	Rejected           string `yaml:"rejected,omitempty"`
@@ -650,6 +651,56 @@ func (pf *PromptFile) Specs() []string {
 		return []string{}
 	}
 	return []string(pf.Frontmatter.Specs)
+}
+
+// Task returns the vault task_identifier this prompt serves (empty string if unset).
+func (pf *PromptFile) Task() string {
+	return pf.Frontmatter.Task
+}
+
+// SetTask sets the task field in frontmatter.
+func (pf *PromptFile) SetTask(task string) {
+	pf.Frontmatter.Task = task
+}
+
+// SetTaskIfEmpty sets the task field only if it is currently empty.
+func (pf *PromptFile) SetTaskIfEmpty(task string) {
+	if pf.Frontmatter.Task == "" {
+		pf.Frontmatter.Task = task
+	}
+}
+
+// taskIdentifierRegexp matches a UUID task identifier. The vault binds a PR to a
+// task only when the `Task:` line carries a UUID, so a non-UUID value is dropped
+// rather than emitted as a false provenance record.
+var taskIdentifierRegexp = regexp.MustCompile(
+	`(?i)^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`,
+)
+
+// PRBody composes the pull-request body from the prompt's summary, spec links,
+// issue reference and vault task identifier. The `Task: <uuid>` line is what binds
+// the PR to its owning task; a non-UUID value is omitted so the body never claims
+// a provenance the vault cannot resolve.
+func (pf *PromptFile) PRBody() string {
+	var parts []string
+	if summary := pf.Summary(); summary != "" {
+		parts = append(parts, summary)
+	}
+	var metaLines []string
+	for _, spec := range pf.Specs() {
+		metaLines = append(metaLines, "Spec: "+spec)
+	}
+	if issue := pf.Issue(); issue != "" {
+		metaLines = append(metaLines, "Issue: "+issue)
+	}
+	if task := pf.Task(); task != "" && taskIdentifierRegexp.MatchString(task) {
+		metaLines = append(metaLines, "Task: "+task)
+	}
+	if len(metaLines) > 0 {
+		parts = append(parts, strings.Join(metaLines, "\n"))
+	}
+	parts = append(parts, "Automated by dark-factory")
+	return strings.Join(parts, "\n\n")
 }
 
 //counterfeiter:generate -o ../../mocks/file-mover.go --fake-name FileMover . FileMover

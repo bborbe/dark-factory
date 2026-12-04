@@ -110,6 +110,24 @@ var _ = Describe("SetStatus and Save", func() {
 		Expect(err).NotTo(HaveOccurred())
 		Expect(sf2.Frontmatter.Status).To(Equal("approved"))
 	})
+
+	It("preserves the task field across a Save", func() {
+		path := filepath.Join(dir, "002-task.md")
+		Expect(os.WriteFile(path, []byte(
+			"---\nstatus: approved\ntask: b38997a4-7cee-48a3-8646-b65025da25b0\n---\n\n# Spec\n",
+		), 0o600)).To(Succeed())
+
+		sf, err := spec.Load(ctx, path, libtime.NewCurrentDateTime())
+		Expect(err).NotTo(HaveOccurred())
+		Expect(sf.Frontmatter.Task).To(Equal("b38997a4-7cee-48a3-8646-b65025da25b0"))
+
+		sf.SetStatus("prompted")
+		Expect(sf.Save(ctx)).To(Succeed())
+
+		sf2, err := spec.Load(ctx, path, libtime.NewCurrentDateTime())
+		Expect(err).NotTo(HaveOccurred())
+		Expect(sf2.Frontmatter.Task).To(Equal("b38997a4-7cee-48a3-8646-b65025da25b0"))
+	})
 })
 
 var _ = Describe("Timestamp fields", func() {

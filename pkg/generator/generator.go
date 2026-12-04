@@ -267,8 +267,9 @@ func (g *dockerSpecGenerator) finalizePrompted(
 
 	specBranch := sf.Frontmatter.Branch
 	specIssue := sf.Frontmatter.Issue
-	if specBranch != "" || specIssue != "" {
-		if err := inheritFromSpec(ctx, newFiles, specBranch, specIssue, g.promptManager); err != nil {
+	specTask := sf.Frontmatter.Task
+	if specBranch != "" || specIssue != "" || specTask != "" {
+		if err := inheritFromSpec(ctx, newFiles, specBranch, specIssue, specTask, g.promptManager); err != nil {
 			return errors.Wrap(ctx, err, "inherit spec metadata to prompts")
 		}
 	}
@@ -466,13 +467,14 @@ func (g *dockerSpecGenerator) approvePromptFromInbox(
 	return nil
 }
 
-// inheritFromSpec copies branch and issue from the spec into each newly created prompt file,
-// without overwriting existing values.
+// inheritFromSpec copies branch, issue and task from the spec into each newly
+// created prompt file, without overwriting existing values.
 func inheritFromSpec(
 	ctx context.Context,
 	paths []string,
 	specBranch string,
 	specIssue string,
+	specTask string,
 	pm PromptManager,
 ) error {
 	for _, p := range paths {
@@ -482,6 +484,7 @@ func inheritFromSpec(
 		}
 		pf.SetBranchIfEmpty(specBranch)
 		pf.SetIssueIfEmpty(specIssue)
+		pf.SetTaskIfEmpty(specTask)
 		if err := pf.Save(ctx); err != nil {
 			return errors.Wrap(ctx, err, "save prompt after inheritance")
 		}
@@ -575,8 +578,9 @@ func (g *dockerSpecGenerator) reattachAndFinalize(
 	}
 	specBranch := sf.Frontmatter.Branch
 	specIssue := sf.Frontmatter.Issue
-	if specBranch != "" || specIssue != "" {
-		if err := inheritFromSpec(ctx, newFiles, specBranch, specIssue, g.promptManager); err != nil {
+	specTask := sf.Frontmatter.Task
+	if specBranch != "" || specIssue != "" || specTask != "" {
+		if err := inheritFromSpec(ctx, newFiles, specBranch, specIssue, specTask, g.promptManager); err != nil {
 			return errors.Wrap(ctx, err, "inherit spec metadata to prompts after reattach")
 		}
 	}

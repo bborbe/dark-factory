@@ -74,9 +74,11 @@ func (e *branchWorkflowExecutor) setupInPlaceBranch(ctx context.Context, branch 
 
 	// Already on the target branch: bring it up to date BEFORE committing our own
 	// bookkeeping. That commit would otherwise land on a stale base, diverge the
-	// branch from origin, and make the final push non-fast-forward.
+	// branch from origin, and make the final push non-fast-forward. The
+	// bookkeeping is stashed across the fast-forward so the merge never runs on a
+	// dirty tree.
 	if onTargetBranch {
-		if err := e.fastForwardCurrentBranch(ctx, branch, branchExistsAtOrigin); err != nil {
+		if err := e.syncCurrentBranchBeforeCommit(ctx, branch, branchExistsAtOrigin); err != nil {
 			return err
 		}
 	}
@@ -139,10 +141,12 @@ func (e *branchWorkflowExecutor) setupInPlaceBranch(ctx context.Context, branch 
 	return nil
 }
 
-// fastForwardCurrentBranch brings the checked-out branch up to origin/<branch>
-// when it exists at origin. It runs before the bookkeeping commit so that commit
-// cannot land on a stale base and diverge the branch from the remote tip.
-func (e *branchWorkflowExecutor) fastForwardCurrentBranch(
+// syncCurrentBranchBeforeCommit brings the checked-out branch up to
+// origin/<branch> when it exists at origin, stashing the spec bookkeeping across
+// the fast-forward so the merge never runs on a dirty tree. It runs before the
+// bookkeeping commit so that commit cannot land on a stale base and diverge the
+// branch from the remote tip.
+func (e *branchWorkflowExecutor) syncCurrentBranchBeforeCommit(
 	ctx context.Context,
 	branch string,
 	branchExistsAtOrigin bool,
@@ -150,8 +154,25 @@ func (e *branchWorkflowExecutor) fastForwardCurrentBranch(
 	if !branchExistsAtOrigin {
 		return nil
 	}
+	stashed, err := e.deps.Brancher.StashInPaths(ctx, e.deps.SpecBookkeepingPrefixes)
+	if err != nil {
+		return errors.Wrap(ctx, err, "stash spec bookkeeping before fast-forward")
+	}
 	if err := e.deps.Brancher.FastForwardToOrigin(ctx, branch); err != nil {
+		if stashed {
+			if popErr := e.deps.Brancher.StashPop(ctx); popErr != nil {
+				log.From(ctx).Warn(
+					"restore spec bookkeeping after failed fast-forward failed",
+					"error", popErr,
+				)
+			}
+		}
 		return errors.Wrap(ctx, err, "fast-forward current branch to origin")
+	}
+	if stashed {
+		if err := e.deps.Brancher.StashPop(ctx); err != nil {
+			return errors.Wrap(ctx, err, "restore spec bookkeeping after fast-forward")
+		}
 	}
 	return nil
 }

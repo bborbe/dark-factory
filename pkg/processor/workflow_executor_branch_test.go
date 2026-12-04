@@ -58,6 +58,35 @@ var _ = Describe("branchWorkflowExecutor setupInPlaceBranch", func() {
 			_, gotBranch := fakeBrancher.FastForwardToOriginArgsForCall(0)
 			Expect(gotBranch).To(Equal("dark-factory/test-prompt"))
 		})
+
+		It("fast-forwards before committing when already on the target branch", func() {
+			fakeBrancher := &mocks.Brancher{}
+			fakeBrancher.CurrentBranchReturns("dark-factory/test-prompt", nil)
+			fakeBrancher.FetchAndVerifyBranchReturns(nil)
+			fakeBrancher.IsCleanIgnoringReturns([]string{}, nil)
+			fakeBrancher.DefaultBranchReturns("master", nil)
+			fakeBrancher.StashInPathsReturns(true, nil)
+			fakeBrancher.FastForwardToOriginReturns(nil)
+			fakeBrancher.StashPopReturns(nil)
+			fakeBrancher.CommitUncommittedInPathsReturns(nil)
+			fakeBrancher.DiscardUncommittedInPathsReturns(nil)
+
+			deps := processor.WorkflowDeps{
+				Brancher:                fakeBrancher,
+				IgnorePathPrefixes:      []string{"prompts/in-progress/"},
+				SpecBookkeepingPrefixes: []string{"specs/in-progress"},
+			}
+			err := processor.SetupInPlaceBranchForTest(deps, ctx, "dark-factory/test-prompt")
+			Expect(err).NotTo(HaveOccurred())
+
+			// Bookkeeping is stashed across the fast-forward, then committed on the
+			// updated base — never the other way round.
+			Expect(fakeBrancher.StashInPathsCallCount()).To(Equal(1))
+			Expect(fakeBrancher.FastForwardToOriginCallCount()).To(Equal(1))
+			Expect(fakeBrancher.StashPopCallCount()).To(Equal(1))
+			Expect(fakeBrancher.CommitUncommittedInPathsCallCount()).To(Equal(1))
+			Expect(fakeBrancher.CreateAndSwitchCallCount()).To(Equal(0))
+		})
 	})
 
 	Describe("when FetchAndVerifyBranch fails (branch does not exist)", func() {

@@ -195,7 +195,7 @@ func (c *promptCompleteCommand) completePRWorkflow(
 		return errors.Wrap(ctx, err, "push branch")
 	}
 
-	prURL, err := c.prCreator.Create(gitCtx, title, "Automated by dark-factory", branch)
+	prURL, err := c.prCreator.Create(gitCtx, title, pf.PRBody(), branch)
 	if err != nil {
 		return errors.Wrap(ctx, err, "create pull request")
 	}

@@ -7,7 +7,6 @@ package processor
 import (
 	"context"
 	"os"
-	"strings"
 	"time"
 
 	"github.com/bborbe/errors"
@@ -53,24 +52,10 @@ func syncWithRemoteViaDeps(ctx context.Context, deps WorkflowDeps) error {
 	return nil
 }
 
-// buildPRBody constructs the PR body from the prompt file's summary, spec links, and issue reference.
+// buildPRBody constructs the PR body from the prompt file's summary, spec links,
+// issue reference and vault task identifier.
 func buildPRBody(pf *prompt.PromptFile) string {
-	var parts []string
-	if summary := pf.Summary(); summary != "" {
-		parts = append(parts, summary)
-	}
-	var metaLines []string
-	for _, spec := range pf.Specs() {
-		metaLines = append(metaLines, "Spec: "+spec)
-	}
-	if issue := pf.Issue(); issue != "" {
-		metaLines = append(metaLines, "Issue: "+issue)
-	}
-	if len(metaLines) > 0 {
-		parts = append(parts, strings.Join(metaLines, "\n"))
-	}
-	parts = append(parts, "Automated by dark-factory")
-	return strings.Join(parts, "\n\n")
+	return pf.PRBody()
 }
 
 // findOrCreatePR checks for an existing open PR on the branch, creates one if absent.

@@ -144,6 +144,7 @@ type Frontmatter struct {
 	RejectedReason string   `yaml:"rejected_reason,omitempty"`
 	Branch         string   `yaml:"branch,omitempty"`
 	Issue          string   `yaml:"issue,omitempty"`
+	Task           string   `yaml:"task,omitempty"`
 	// PreviousID records the spec number before a renumber operation.
 	// Set once on renumber and preserved on subsequent renumbers so the
 	// original spec number is always recoverable from the frontmatter.
@@ -212,6 +213,9 @@ func (f Frontmatter) toYAMLNode() *yaml.Node {
 	}
 	if f.Issue != "" {
 		addScalar("issue", f.Issue)
+	}
+	if f.Task != "" {
+		addScalar("task", f.Task)
 	}
 	if f.PreviousID != "" {
 		children = append(

@@ -214,6 +214,9 @@ func (f Frontmatter) toYAMLNode() *yaml.Node {
 	if f.Issue != "" {
 		addScalar("issue", f.Issue)
 	}
+	if f.Task != "" {
+		addScalar("task", f.Task)
+	}
 	if f.PreviousID != "" {
 		children = append(
 			children,

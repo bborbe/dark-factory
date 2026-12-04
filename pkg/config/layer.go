@@ -280,7 +280,7 @@ func ApplySetOverrides(
 // applyOneSetOverride applies a single --set key=value entry with type
 // coercion and validation.
 //
-//nolint:funlen // switch over every supported --set key; splitting hides which keys are wired where
+//nolint:funlen,gocognit // switch over every supported --set key; splitting hides which keys are wired where
 func ApplyOneSetOverride(
 	ctx context.Context,
 	cfg *Config,

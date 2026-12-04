@@ -10,6 +10,10 @@ Please choose versions by [Semantic Versioning](http://semver.org/).
 
 > **Known-broken versions:** `v0.179.0` and `v0.179.1` shipped a `dark-factory healthcheck` subcommand that did not actually work — boot/mount/claude probes failed against any real `.dark-factory.yaml` project (container-name leading `-`, foreground `docker run` design never executed wait/exec, mount probe missing `/workspace` bind, claude probe missing `<claudeDir>` mount). All other commands (`run`, `daemon`, `spec`, `prompt`, `doctor`) function normally in those versions. Fixed in `v0.180.0+`. `go install github.com/bborbe/dark-factory@latest` picks up the fix; only pinned `@v0.179.x` consumers see broken healthcheck.
 
+## Unreleased
+
+- feat: add a `specScope` config (`--set specScope=<id>,<id>`) that limits the daemon's spec-watcher to the named spec ids. An agent run then only generates/executes the specs its task matched, so it never opens a PR for an unrelated approved spec — the leak behind `bborbe/vault-cli#421`, where a run for spec 072 swept spec 071 and opened an unbound PR.
+
 ## v0.200.0
 
 - feat: emit a `Task: <uuid>` line in dark-factory-authored PR bodies. A new `task` frontmatter field on specs and prompts (inherited spec→prompt) is rendered by `buildPRBody` and the `prompt complete` path; the line is emitted only for a valid UUID so the body never claims a provenance the vault cannot resolve. This lets the `task-link` check bind a dark-factory PR to its owning task instead of leaking unbound rows.

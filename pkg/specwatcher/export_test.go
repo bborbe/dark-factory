@@ -6,5 +6,9 @@ package specwatcher
 
 // SpecInScopeForTest exposes the internal specInScope predicate for tests.
 func SpecInScopeForTest(w SpecWatcher, specPath string) bool {
-	return w.(*specWatcher).specInScope(specPath)
+	sw, ok := w.(*specWatcher)
+	if !ok {
+		panic("SpecInScopeForTest: watcher is not a *specWatcher")
+	}
+	return sw.specInScope(specPath)
 }

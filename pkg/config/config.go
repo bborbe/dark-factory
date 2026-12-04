@@ -118,6 +118,12 @@ type Config struct {
 	DirtyFileThreshold     int                 `yaml:"dirtyFileThreshold,omitempty"`
 	AutoApprovePrompts     bool                `yaml:"autoApprovePrompts,omitempty"`
 	AutoGeneratePrompts    bool                `yaml:"autoGeneratePrompts,omitempty"`
+	// SpecScope limits the daemon's spec-watcher to the named spec ids (filename
+	// stems). Empty = no limit (process every approved spec). Set via
+	// `--set specScope=<id>,<id>`; the agent passes its matched specs so a run
+	// generates/executes only the specs its task owns, never unrelated approved
+	// specs that happen to share the repo.
+	SpecScope              []string            `yaml:"specScope,omitempty"`
 	MaxPromptDuration      string              `yaml:"maxPromptDuration"`
 	AutoRetryLimit         int                 `yaml:"autoRetryLimit"`
 	PreflightCommand       string              `yaml:"preflightCommand"`

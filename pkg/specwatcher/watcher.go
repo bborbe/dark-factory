@@ -42,12 +42,43 @@ func NewSpecWatcher(
 	if len(optionalAutoGenerate) > 0 {
 		autoGenerate = optionalAutoGenerate[0]
 	}
+	return newSpecWatcher(
+		inProgressDir, generator, debounce, currentDateTimeGetter, nil, autoGenerate,
+	)
+}
+
+// NewScopedSpecWatcher creates a SpecWatcher limited to allowedSpecs (spec ids =
+// filename stems). An empty allowedSpecs behaves like NewSpecWatcher (no limit).
+// The daemon uses this so one agent run only generates for the specs its task
+// matched, never unrelated approved specs sharing the repo.
+func NewScopedSpecWatcher(
+	inProgressDir string,
+	generator generator.SpecGenerator,
+	debounce time.Duration,
+	currentDateTimeGetter libtime.CurrentDateTimeGetter,
+	allowedSpecs []string,
+	autoGenerate bool,
+) SpecWatcher {
+	return newSpecWatcher(
+		inProgressDir, generator, debounce, currentDateTimeGetter, allowedSpecs, autoGenerate,
+	)
+}
+
+func newSpecWatcher(
+	inProgressDir string,
+	generator generator.SpecGenerator,
+	debounce time.Duration,
+	currentDateTimeGetter libtime.CurrentDateTimeGetter,
+	allowedSpecs []string,
+	autoGenerate bool,
+) *specWatcher {
 	return &specWatcher{
 		inProgressDir:         inProgressDir,
 		generator:             generator,
 		debounce:              debounce,
 		currentDateTimeGetter: currentDateTimeGetter,
 		autoGenerate:          autoGenerate,
+		allowedSpecs:          allowedSpecs,
 	}
 }
 
@@ -59,6 +90,10 @@ type specWatcher struct {
 	mu                    sync.Mutex
 	currentDateTimeGetter libtime.CurrentDateTimeGetter
 	autoGenerate          bool
+	// allowedSpecs limits generation to these spec ids (filename stems). Empty =
+	// process every approved spec. A non-empty scope keeps one agent run from
+	// generating/opening PRs for specs its task does not own.
+	allowedSpecs []string
 }
 
 // Watch starts watching the in-progress directory for new spec files.
@@ -139,6 +174,10 @@ func (w *specWatcher) handleWatchEvent(
 
 // handleFileEvent triggers generation for a spec file in inProgressDir.
 func (w *specWatcher) handleFileEvent(ctx context.Context, specPath string) {
+	if !w.specInScope(specPath) {
+		slog.Debug("skipping spec — out of scope", "path", specPath)
+		return
+	}
 	sf, err := spec.Load(ctx, specPath, w.currentDateTimeGetter)
 	if err != nil {
 		slog.Warn("failed to load spec", "path", specPath, "error", err)
@@ -203,6 +242,21 @@ func (w *specWatcher) scanExistingInProgress(ctx context.Context, inProgressDir 
 		}
 		w.handleFileEvent(ctx, filepath.Join(inProgressDir, entry.Name()))
 	}
+}
+
+// specInScope reports whether the spec at specPath is within the configured
+// allowedSpecs set. An empty set means no limit (every spec is in scope).
+func (w *specWatcher) specInScope(specPath string) bool {
+	if len(w.allowedSpecs) == 0 {
+		return true
+	}
+	id := strings.TrimSuffix(filepath.Base(specPath), ".md")
+	for _, allowed := range w.allowedSpecs {
+		if allowed == id {
+			return true
+		}
+	}
+	return false
 }
 
 // getInProgressDir returns the absolute in-progress directory path.

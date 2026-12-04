@@ -18,6 +18,7 @@ type FieldSources struct {
 	AutoMerge           string
 	AutoApprovePrompts  string
 	AutoGeneratePrompts string
+	SpecScope           string
 	HealthcheckEnabled  string
 	PipelineGate        string
 	HealthcheckInterval string

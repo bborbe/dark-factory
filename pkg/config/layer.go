@@ -37,6 +37,7 @@ var SupportedSetKeys = []string{
 	"pr",
 	"autoMerge",
 	"autoGeneratePrompts",
+	"specScope",
 }
 
 // ApplyGlobalOverrides applies global config values for the layered user-pref
@@ -279,7 +280,7 @@ func ApplySetOverrides(
 // applyOneSetOverride applies a single --set key=value entry with type
 // coercion and validation.
 //
-//nolint:funlen // switch over every supported --set key; splitting hides which keys are wired where
+//nolint:funlen,gocognit // switch over every supported --set key; splitting hides which keys are wired where
 func ApplyOneSetOverride(
 	ctx context.Context,
 	cfg *Config,
@@ -301,6 +302,16 @@ func ApplyOneSetOverride(
 		}
 		cfg.AutoGeneratePrompts = b
 		sources.AutoGeneratePrompts = "arg"
+	case "specScope":
+		// Comma-separated spec ids (filename stems). Empty value clears the scope.
+		var ids []string
+		for _, part := range strings.Split(value, ",") {
+			if id := strings.TrimSpace(part); id != "" {
+				ids = append(ids, id)
+			}
+		}
+		cfg.SpecScope = ids
+		sources.SpecScope = "arg"
 	case "autoRelease":
 		b, err := parseStrictBool(ctx, key, value)
 		if err != nil {

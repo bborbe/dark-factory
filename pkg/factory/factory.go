@@ -705,11 +705,12 @@ func CreateSpecWatcher(
 	gen generator.SpecGenerator,
 	currentDateTimeGetter libtime.CurrentDateTimeGetter,
 ) specwatcher.SpecWatcher {
-	return specwatcher.NewSpecWatcher(
+	return specwatcher.NewScopedSpecWatcher(
 		cfg.Specs.InProgressDir,
 		gen,
 		time.Duration(cfg.DebounceMs)*time.Millisecond,
 		currentDateTimeGetter,
+		cfg.SpecScope,
 		cfg.AutoGeneratePrompts,
 	)
 }

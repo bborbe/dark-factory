@@ -553,3 +553,21 @@ var _ = Describe("SpecWatcher", func() {
 		cancel()
 	})
 })
+
+var _ = Describe("spec scope", func() {
+	It("empty scope allows every spec", func() {
+		w := specwatcher.NewSpecWatcher(
+			"specs/in-progress", nil, 0, libtime.NewCurrentDateTime(),
+		)
+		Expect(specwatcher.SpecInScopeForTest(w, "specs/in-progress/071-a.md")).To(BeTrue())
+	})
+
+	It("scoped watcher allows only listed ids", func() {
+		w := specwatcher.NewScopedSpecWatcher(
+			"specs/in-progress", nil, 0, libtime.NewCurrentDateTime(),
+			[]string{"071-a"}, false,
+		)
+		Expect(specwatcher.SpecInScopeForTest(w, "specs/in-progress/071-a.md")).To(BeTrue())
+		Expect(specwatcher.SpecInScopeForTest(w, "specs/in-progress/072-b.md")).To(BeFalse())
+	})
+})

@@ -63,6 +63,11 @@ type Brancher interface {
 	// FetchBranch fetches the named branch from origin as a local branch
 	// (git fetch origin <branch>:<branch>).
 	FetchBranch(ctx context.Context, branch string) error
+	// FastForwardToOrigin advances the checked-out branch to origin/<branch>
+	// when it is strictly behind. A branch that is ahead is a no-op; one that has
+	// diverged (both sides advanced) returns an error rather than rewriting
+	// history, so the caller cannot commit on top of a history the remote rejects.
+	FastForwardToOrigin(ctx context.Context, branch string) error
 }
 
 // BrancherOption is a functional option for configuring a brancher.
@@ -232,6 +237,32 @@ func (b *brancher) FetchAndVerifyBranch(ctx context.Context, branch string) erro
 	)
 	if err != nil {
 		return errors.Errorf(ctx, "branch not found at origin: %s", branch)
+	}
+	return nil
+}
+
+// FastForwardToOrigin advances the checked-out branch to origin/<branch> when it
+// is strictly behind. `git fetch` updates the remote-tracking ref but not the
+// local branch, so without this a run on a stale local branch commits on top of
+// an ancestor of the remote tip and its push is rejected as non-fast-forward.
+// A diverged branch is an error: history is never rewritten here.
+func (b *brancher) FastForwardToOrigin(ctx context.Context, branch string) error {
+	if err := ValidateBranchName(ctx, branch); err != nil {
+		return errors.Wrap(ctx, err, "validate branch name")
+	}
+	slog.Debug("fast-forwarding branch to origin", "branch", branch)
+	out, err := b.runner.RunWithWarnAndTimeout(
+		ctx,
+		"git merge --ff-only origin/"+branch,
+		"git", "merge", "--ff-only", "origin/"+branch,
+	)
+	if err != nil {
+		return errors.Wrapf(
+			ctx, err, "fast-forward to origin/%s: %s", branch, stderrFromErr(err),
+		)
+	}
+	if s := strings.TrimSpace(string(out)); s != "" {
+		slog.Debug("git output", "op", "fast-forward-branch", "output", s)
 	}
 	return nil
 }

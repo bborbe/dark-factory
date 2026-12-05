@@ -66,6 +66,23 @@ func (e *branchWorkflowExecutor) setupInPlaceBranch(ctx context.Context, branch 
 	if err != nil {
 		return errors.Wrap(ctx, err, "get current branch")
 	}
+
+	// Fetch once, up front: both the same-branch fast-forward below and the branch
+	// switch later need the current remote tip.
+	branchExistsAtOrigin := e.deps.Brancher.FetchAndVerifyBranch(ctx, branch) == nil
+	onTargetBranch := current == branch
+
+	// Already on the target branch: bring it up to date BEFORE committing our own
+	// bookkeeping. That commit would otherwise land on a stale base, diverge the
+	// branch from origin, and make the final push non-fast-forward. The
+	// bookkeeping is stashed across the fast-forward so the merge never runs on a
+	// dirty tree.
+	if onTargetBranch {
+		if err := e.syncCurrentBranchBeforeCommit(ctx, branch, branchExistsAtOrigin); err != nil {
+			return err
+		}
+	}
+
 	stashedSpecBookkeeping, err := e.persistSpecBookkeepingBeforeSwitch(ctx, current, branch)
 	if err != nil {
 		return err
@@ -111,14 +128,8 @@ func (e *branchWorkflowExecutor) setupInPlaceBranch(ctx context.Context, branch 
 	e.inPlaceDefaultBranch = defaultBranch
 	e.inPlaceBranch = branch
 
-	if err := e.deps.Brancher.FetchAndVerifyBranch(ctx, branch); err == nil {
-		if err := e.deps.Brancher.Switch(ctx, branch); err != nil {
-			return errors.Wrap(ctx, err, "switch to existing branch")
-		}
-	} else {
-		if err := e.deps.Brancher.CreateAndSwitch(ctx, branch); err != nil {
-			return errors.Wrap(ctx, err, "create and switch to branch")
-		}
+	if err := e.checkoutTargetBranch(ctx, branch, branchExistsAtOrigin, onTargetBranch); err != nil {
+		return err
 	}
 	if stashedSpecBookkeeping {
 		reachedPop = true
@@ -127,6 +138,74 @@ func (e *branchWorkflowExecutor) setupInPlaceBranch(ctx context.Context, branch 
 		}
 	}
 	log.From(ctx).Info("switched to branch for in-place execution", "branch", branch)
+	return nil
+}
+
+// syncCurrentBranchBeforeCommit brings the checked-out branch up to
+// origin/<branch> when it exists at origin, stashing the spec bookkeeping across
+// the fast-forward so the merge never runs on a dirty tree. It runs before the
+// bookkeeping commit so that commit cannot land on a stale base and diverge the
+// branch from the remote tip.
+func (e *branchWorkflowExecutor) syncCurrentBranchBeforeCommit(
+	ctx context.Context,
+	branch string,
+	branchExistsAtOrigin bool,
+) error {
+	if !branchExistsAtOrigin {
+		return nil
+	}
+	stashed, err := e.deps.Brancher.StashInPaths(ctx, e.deps.SpecBookkeepingPrefixes)
+	if err != nil {
+		return errors.Wrap(ctx, err, "stash spec bookkeeping before fast-forward")
+	}
+	if err := e.deps.Brancher.FastForwardToOrigin(ctx, branch); err != nil {
+		if stashed {
+			if popErr := e.deps.Brancher.StashPop(ctx); popErr != nil {
+				log.From(ctx).Warn(
+					"restore spec bookkeeping after failed fast-forward failed",
+					"error", popErr,
+				)
+			}
+		}
+		return errors.Wrap(ctx, err, "fast-forward current branch to origin")
+	}
+	if stashed {
+		if err := e.deps.Brancher.StashPop(ctx); err != nil {
+			return errors.Wrap(ctx, err, "restore spec bookkeeping after fast-forward")
+		}
+	}
+	return nil
+}
+
+// checkoutTargetBranch creates the branch when origin does not have it, otherwise
+// switches to it and — when the switch moved off another branch — brings the
+// local branch up to the remote tip so a stale branch cannot diverge the push.
+// The fast-forward error path restores the default branch, so a failed run does
+// not leave HEAD on the feature branch and turn the next run into the same
+// failure.
+func (e *branchWorkflowExecutor) checkoutTargetBranch(
+	ctx context.Context,
+	branch string,
+	branchExistsAtOrigin bool,
+	onTargetBranch bool,
+) error {
+	if !branchExistsAtOrigin {
+		if err := e.deps.Brancher.CreateAndSwitch(ctx, branch); err != nil {
+			return errors.Wrap(ctx, err, "create and switch to branch")
+		}
+		return nil
+	}
+	if err := e.deps.Brancher.Switch(ctx, branch); err != nil {
+		return errors.Wrap(ctx, err, "switch to existing branch")
+	}
+	if onTargetBranch {
+		// Already on it, and fast-forwarded before the bookkeeping commit.
+		return nil
+	}
+	if err := e.deps.Brancher.FastForwardToOrigin(ctx, branch); err != nil {
+		e.restoreDefaultBranch(ctx)
+		return errors.Wrap(ctx, err, "fast-forward local branch to origin")
+	}
 	return nil
 }
 

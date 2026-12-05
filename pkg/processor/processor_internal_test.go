@@ -512,6 +512,8 @@ func (s *stubBrancher) StashPop(_ context.Context) error { return nil }
 
 func (s *stubBrancher) FetchBranch(_ context.Context, _ string) error { return nil }
 
+func (s *stubBrancher) FastForwardToOrigin(_ context.Context, _ string) error { return nil }
+
 // stubPRCreator tracks FindOpenPR/Create calls.
 type stubPRCreator struct {
 	findOpenPRURL string

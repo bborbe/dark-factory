@@ -197,7 +197,7 @@ var _ = Describe("PromptCompleteCommand", func() {
 			err := os.WriteFile(
 				testFile,
 				[]byte(
-					"---\nstatus: pending_verification\nbranch: dark-factory/080-test\n---\n# My Test Prompt\n",
+					"---\nstatus: pending_verification\nbranch: dark-factory/080-test\ntask: b38997a4-7cee-48a3-8646-b65025da25b0\n---\n# My Test Prompt\n",
 				),
 				0600,
 			)
@@ -225,7 +225,9 @@ var _ = Describe("PromptCompleteCommand", func() {
 			testFile := filepath.Join(queueDir, "080-my-feature.md")
 			err := os.WriteFile(
 				testFile,
-				[]byte("---\nstatus: pending_verification\n---\n# My Feature\n"),
+				[]byte(
+					"---\nstatus: pending_verification\ntask: b38997a4-7cee-48a3-8646-b65025da25b0\n---\n# My Feature\n",
+				),
 				0600,
 			)
 			Expect(err).NotTo(HaveOccurred())
@@ -242,6 +244,32 @@ var _ = Describe("PromptCompleteCommand", func() {
 			Expect(brancher.PushCallCount()).To(Equal(1))
 			_, pushedBranch := brancher.PushArgsForCall(0)
 			Expect(pushedBranch).To(Equal("dark-factory/080-my-feature"))
+		})
+	})
+
+	Context("prompt with no task in frontmatter, workflow pr", func() {
+		It("refuses before committing, pushing or creating a PR", func() {
+			testFile := filepath.Join(queueDir, "080-unbound.md")
+			err := os.WriteFile(
+				testFile,
+				[]byte("---\nstatus: pending_verification\n---\n# Unbound\n"),
+				0600,
+			)
+			Expect(err).NotTo(HaveOccurred())
+
+			promptManager.MoveToCompletedReturns(nil)
+			releaser.CommitCompletedFileReturns(nil)
+			releaser.CommitOnlyReturns(nil)
+			brancher.PushReturns(nil)
+			prCreator.CreateReturns("https://github.com/owner/repo/pull/3", nil)
+
+			err = makeCmd(true, true, false).Run(ctx, []string{"080-unbound.md"})
+			Expect(err).To(HaveOccurred())
+			Expect(err.Error()).To(ContainSubstring("task:"))
+
+			Expect(releaser.CommitOnlyCallCount()).To(Equal(0))
+			Expect(brancher.PushCallCount()).To(Equal(0))
+			Expect(prCreator.CreateCallCount()).To(Equal(0))
 		})
 	})
 

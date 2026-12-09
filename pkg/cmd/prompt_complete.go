@@ -175,6 +175,8 @@ func (c *promptCompleteCommand) completeDirectWorkflow(
 }
 
 // completePRWorkflow handles commit/push/PR for PR or worktree workflow.
+// It refuses before committing or pushing when the prompt carries no task
+// identifier: a PR opened without one reads unowned until a human edits its body.
 func (c *promptCompleteCommand) completePRWorkflow(
 	gitCtx context.Context,
 	ctx context.Context,
@@ -182,6 +184,10 @@ func (c *promptCompleteCommand) completePRWorkflow(
 	title string,
 	completedPath string,
 ) error {
+	if err := pf.ValidateTaskForPR(ctx); err != nil {
+		return errors.Wrap(ctx, err, "refuse to open pull request")
+	}
+
 	branch := pf.Branch()
 	if branch == "" {
 		branch = "dark-factory/" + strings.TrimSuffix(filepath.Base(completedPath), ".md")

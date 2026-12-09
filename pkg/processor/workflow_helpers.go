@@ -59,6 +59,8 @@ func buildPRBody(pf *prompt.PromptFile) string {
 }
 
 // findOrCreatePR checks for an existing open PR on the branch, creates one if absent.
+// It refuses before touching the remote when the prompt carries no task identifier:
+// a PR opened without one reads unowned until a human edits its body.
 func findOrCreatePR(
 	gitCtx context.Context,
 	ctx context.Context,
@@ -67,6 +69,9 @@ func findOrCreatePR(
 	title string,
 	pf *prompt.PromptFile,
 ) (string, error) {
+	if err := pf.ValidateTaskForPR(ctx); err != nil {
+		return "", errors.Wrap(ctx, err, "refuse to open pull request")
+	}
 	prURL, err := deps.PRCreator.FindOpenPR(gitCtx, branchName)
 	if err != nil {
 		log.From(ctx).Warn("failed to check for existing PR", "branch", branchName, "error", err)

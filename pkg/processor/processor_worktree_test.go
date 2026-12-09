@@ -95,7 +95,10 @@ var _ = Describe("Processor", func() {
 			manager.LoadReturns(
 				prompt.NewPromptFile(
 					promptPath,
-					prompt.Frontmatter{Status: string(prompt.ApprovedPromptStatus)},
+					prompt.Frontmatter{
+						Status: string(prompt.ApprovedPromptStatus),
+						Task:   "b38997a4-7cee-48a3-8646-b65025da25b0",
+					},
 					[]byte("# Add new feature\n\nWorktree test content."),
 					libtime.NewCurrentDateTime(),
 				),
@@ -181,7 +184,7 @@ var _ = Describe("Processor", func() {
 			// Verify PR was created
 			_, title, body, _ := prCreator.CreateArgsForCall(0)
 			Expect(title).To(Equal("Add new feature"))
-			Expect(body).To(Equal("Automated by dark-factory"))
+			Expect(body).To(Equal("Task: b38997a4-7cee-48a3-8646-b65025da25b0\n\nAutomated by dark-factory"))
 
 			// Verify worktree was removed
 			Expect(cloner.RemoveCallCount()).To(BeNumerically(">=", 1))
@@ -217,7 +220,10 @@ var _ = Describe("Processor", func() {
 			manager.LoadReturns(
 				prompt.NewPromptFile(
 					promptPath,
-					prompt.Frontmatter{Status: string(prompt.ApprovedPromptStatus)},
+					prompt.Frontmatter{
+						Status: string(prompt.ApprovedPromptStatus),
+						Task:   "b38997a4-7cee-48a3-8646-b65025da25b0",
+					},
 					[]byte("# Log path test\n\nVerify log path is absolute."),
 					libtime.NewCurrentDateTime(),
 				),
@@ -317,7 +323,10 @@ var _ = Describe("Processor", func() {
 			manager.LoadReturns(
 				prompt.NewPromptFile(
 					promptPath,
-					prompt.Frontmatter{Status: string(prompt.ApprovedPromptStatus)},
+					prompt.Frontmatter{
+						Status: string(prompt.ApprovedPromptStatus),
+						Task:   "b38997a4-7cee-48a3-8646-b65025da25b0",
+					},
 					[]byte("# Add feature\n\nWorktree auto-merge test."),
 					libtime.NewCurrentDateTime(),
 				),
@@ -424,7 +433,10 @@ var _ = Describe("Processor", func() {
 			manager.LoadReturns(
 				prompt.NewPromptFile(
 					promptPath,
-					prompt.Frontmatter{Status: string(prompt.ApprovedPromptStatus)},
+					prompt.Frontmatter{
+						Status: string(prompt.ApprovedPromptStatus),
+						Task:   "b38997a4-7cee-48a3-8646-b65025da25b0",
+					},
 					[]byte("# Test\n\nFail test."),
 					libtime.NewCurrentDateTime(),
 				),
@@ -511,7 +523,10 @@ var _ = Describe("Processor", func() {
 			manager.LoadReturns(
 				prompt.NewPromptFile(
 					promptPath,
-					prompt.Frontmatter{Status: string(prompt.ApprovedPromptStatus)},
+					prompt.Frontmatter{
+						Status: string(prompt.ApprovedPromptStatus),
+						Task:   "b38997a4-7cee-48a3-8646-b65025da25b0",
+					},
 					[]byte("# Test\n\nRemove fail test."),
 					libtime.NewCurrentDateTime(),
 				),
@@ -608,7 +623,10 @@ var _ = Describe("Processor", func() {
 			manager.LoadReturns(
 				prompt.NewPromptFile(
 					promptPath,
-					prompt.Frontmatter{Status: string(prompt.ApprovedPromptStatus)},
+					prompt.Frontmatter{
+						Status: string(prompt.ApprovedPromptStatus),
+						Task:   "b38997a4-7cee-48a3-8646-b65025da25b0",
+					},
 					[]byte("# Test\n\nWorktree merge fail test."),
 					libtime.NewCurrentDateTime(),
 				),

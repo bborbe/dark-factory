@@ -5,6 +5,9 @@
 package prompt_test
 
 import (
+	"context"
+
+	"github.com/bborbe/errors"
 	libtime "github.com/bborbe/time"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -54,5 +57,38 @@ var _ = Describe("PromptFile.PRBody", func() {
 		pf := newPF(prompt.Frontmatter{})
 		pf.SetTaskIfEmpty("b38997a4-7cee-48a3-8646-b65025da25b0")
 		Expect(pf.Task()).To(Equal("b38997a4-7cee-48a3-8646-b65025da25b0"))
+	})
+})
+
+var _ = Describe("PromptFile.ValidateTaskForPR", func() {
+	newPF := func(fm prompt.Frontmatter) *prompt.PromptFile {
+		return prompt.NewPromptFile(
+			"prompts/001-x.md",
+			fm,
+			[]byte("body"),
+			libtime.NewCurrentDateTime(),
+		)
+	}
+
+	It("accepts a UUID task identifier", func() {
+		pf := newPF(prompt.Frontmatter{Task: "b38997a4-7cee-48a3-8646-b65025da25b0"})
+		Expect(pf.ValidateTaskForPR(context.Background())).To(Succeed())
+	})
+
+	It("refuses an empty task, naming the prompt path and the field", func() {
+		pf := newPF(prompt.Frontmatter{})
+		err := pf.ValidateTaskForPR(context.Background())
+		Expect(err).To(HaveOccurred())
+		Expect(errors.Is(err, prompt.ErrMissingTask)).To(BeTrue())
+		Expect(err.Error()).To(ContainSubstring("prompts/001-x.md"))
+		Expect(err.Error()).To(ContainSubstring("task:"))
+	})
+
+	It("refuses a non-UUID task, because PRBody would omit the line", func() {
+		pf := newPF(prompt.Frontmatter{Task: "not-a-uuid"})
+		err := pf.ValidateTaskForPR(context.Background())
+		Expect(err).To(HaveOccurred())
+		Expect(errors.Is(err, prompt.ErrMissingTask)).To(BeTrue())
+		Expect(err.Error()).To(ContainSubstring("not-a-uuid"))
 	})
 })

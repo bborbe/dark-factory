@@ -794,6 +794,7 @@ var _ = Describe("processor workflow routing", func() {
 			prompt.Frontmatter{
 				Status: string(prompt.ApprovedPromptStatus),
 				Branch: branch,
+				Task:   "b38997a4-7cee-48a3-8646-b65025da25b0",
 			},
 			[]byte("# Test prompt\n"),
 			libtime.NewCurrentDateTime(),

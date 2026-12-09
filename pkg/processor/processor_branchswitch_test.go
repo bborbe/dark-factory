@@ -88,7 +88,11 @@ var _ = Describe("Processor", func() {
 		createBranchPromptFile := func(path string, branch string) *prompt.PromptFile {
 			return prompt.NewPromptFile(
 				path,
-				prompt.Frontmatter{Status: string(prompt.ApprovedPromptStatus), Branch: branch},
+				prompt.Frontmatter{
+					Status: string(prompt.ApprovedPromptStatus),
+					Branch: branch,
+					Task:   "b38997a4-7cee-48a3-8646-b65025da25b0",
+				},
 				[]byte("# Test\n\nDefault test content"),
 				libtime.NewCurrentDateTime(),
 			)
@@ -482,7 +486,11 @@ var _ = Describe("Processor", func() {
 		createBranchPromptFile := func(path string, branch string) *prompt.PromptFile {
 			return prompt.NewPromptFile(
 				path,
-				prompt.Frontmatter{Status: string(prompt.ApprovedPromptStatus), Branch: branch},
+				prompt.Frontmatter{
+					Status: string(prompt.ApprovedPromptStatus),
+					Branch: branch,
+					Task:   "b38997a4-7cee-48a3-8646-b65025da25b0",
+				},
 				[]byte("# Test\n\nDefault test content"),
 				libtime.NewCurrentDateTime(),
 			)

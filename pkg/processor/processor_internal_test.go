@@ -801,6 +801,47 @@ var _ = Describe("processor workflow routing", func() {
 		)
 	}
 
+	// The PR-opening path refuses a prompt that carries no task identifier: the
+	// body would carry no `Task:` line, so the PR would read unowned.
+	Describe("findOrCreatePR", func() {
+		It("refuses a prompt with no task and creates no PR", func() {
+			deps := makeDeps(true)
+			pf := prompt.NewPromptFile(
+				promptPath,
+				prompt.Frontmatter{
+					Status: string(prompt.ApprovedPromptStatus),
+					Branch: "feature/no-task",
+				},
+				[]byte("# Test\n"),
+				libtime.NewCurrentDateTime(),
+			)
+
+			_, err := findOrCreatePR(ctx, ctx, deps, "feature/no-task", "title", pf)
+			Expect(err).To(HaveOccurred())
+			Expect(err.Error()).To(ContainSubstring("task:"))
+			Expect(stubPR.createCount).To(Equal(0))
+		})
+
+		It("creates the PR when the prompt carries a task", func() {
+			deps := makeDeps(true)
+			pf := prompt.NewPromptFile(
+				promptPath,
+				prompt.Frontmatter{
+					Status: string(prompt.ApprovedPromptStatus),
+					Branch: "feature/with-task",
+					Task:   "b38997a4-7cee-48a3-8646-b65025da25b0",
+				},
+				[]byte("# Test\n"),
+				libtime.NewCurrentDateTime(),
+			)
+
+			url, err := findOrCreatePR(ctx, ctx, deps, "feature/with-task", "title", pf)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(url).To(Equal("https://github.com/user/repo/pull/1"))
+			Expect(stubPR.createCount).To(Equal(1))
+		})
+	})
+
 	// 11a: workflow: worktree, pr: true — Setup creates worktree, Complete removes it + pushes + creates PR
 	Describe("11a: workflow worktree, pr true", func() {
 		It("calls worktreer.Add, worktreer.Remove, brancher.Push, prCreator.Create", func() {

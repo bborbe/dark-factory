@@ -248,7 +248,7 @@ var _ = Describe("PromptCompleteCommand", func() {
 	})
 
 	Context("prompt with no task in frontmatter, workflow pr", func() {
-		It("refuses before committing, pushing or creating a PR", func() {
+		It("refuses before moving, committing, pushing or creating a PR", func() {
 			testFile := filepath.Join(queueDir, "080-unbound.md")
 			err := os.WriteFile(
 				testFile,
@@ -267,6 +267,10 @@ var _ = Describe("PromptCompleteCommand", func() {
 			Expect(err).To(HaveOccurred())
 			Expect(err.Error()).To(ContainSubstring("task:"))
 
+			// The refusal must leave the prompt untouched: no half-state where the
+			// prompt is moved and committed but no PR exists.
+			Expect(promptManager.MoveToCompletedCallCount()).To(Equal(0))
+			Expect(releaser.CommitCompletedFileCallCount()).To(Equal(0))
 			Expect(releaser.CommitOnlyCallCount()).To(Equal(0))
 			Expect(brancher.PushCallCount()).To(Equal(0))
 			Expect(prCreator.CreateCallCount()).To(Equal(0))

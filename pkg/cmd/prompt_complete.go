@@ -101,6 +101,21 @@ func (c *promptCompleteCommand) Run(ctx context.Context, args []string) error {
 
 	gitCtx := context.WithoutCancel(ctx)
 
+	// Decide the workflow and refuse an untaskable prompt BEFORE mutating anything.
+	// The PR path cannot open a PR from a prompt with no task identifier, and that
+	// refusal must not leave the prompt moved to completed with its move committed —
+	// a half-state with no PR and no way back. Evaluating the release gate first is
+	// read-only: it only asks the branch.
+	branch, shouldRelease, err := c.evaluateReleaseGate(gitCtx)
+	if err != nil {
+		return errors.Wrap(ctx, err, "detect current branch")
+	}
+	if shouldRelease && c.pr {
+		if err := pf.ValidateTaskForPR(ctx); err != nil {
+			return errors.Wrap(ctx, err, "refuse to open pull request")
+		}
+	}
+
 	if err := c.promptManager.MoveToCompleted(ctx, path); err != nil {
 		return errors.Wrap(ctx, err, "move to completed")
 	}
@@ -109,11 +124,6 @@ func (c *promptCompleteCommand) Run(ctx context.Context, args []string) error {
 		return errors.Wrap(ctx, err, "commit completed file")
 	}
 
-	// Detect current branch and decide release vs commit-only.
-	branch, shouldRelease, err := c.evaluateReleaseGate(gitCtx)
-	if err != nil {
-		return errors.Wrap(ctx, err, "detect current branch")
-	}
 	if !shouldRelease {
 		reason := "autoRelease=false"
 		if c.autoRelease && !c.forceRelease && branch != "master" {

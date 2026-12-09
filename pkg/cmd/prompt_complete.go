@@ -110,10 +110,8 @@ func (c *promptCompleteCommand) Run(ctx context.Context, args []string) error {
 	if err != nil {
 		return errors.Wrap(ctx, err, "detect current branch")
 	}
-	if shouldRelease && c.pr {
-		if err := pf.ValidateTaskForPR(ctx); err != nil {
-			return errors.Wrap(ctx, err, "refuse to open pull request")
-		}
+	if err := c.refuseUntaskablePRPrompt(ctx, pf, shouldRelease); err != nil {
+		return err
 	}
 
 	if err := c.promptManager.MoveToCompleted(ctx, path); err != nil {
@@ -148,6 +146,24 @@ func (c *promptCompleteCommand) Run(ctx context.Context, args []string) error {
 	}
 
 	fmt.Printf("completed: %s\n", filepath.Base(path))
+	return nil
+}
+
+// refuseUntaskablePRPrompt refuses, before anything is mutated, a prompt that would
+// reach the PR-opening path with no task identifier. The PR body would carry no
+// `Task:` line and read unowned, and refusing after the move would leave the prompt
+// completed with no PR.
+func (c *promptCompleteCommand) refuseUntaskablePRPrompt(
+	ctx context.Context,
+	pf *prompt.PromptFile,
+	shouldRelease bool,
+) error {
+	if !shouldRelease || !c.pr {
+		return nil
+	}
+	if err := pf.ValidateTaskForPR(ctx); err != nil {
+		return errors.Wrap(ctx, err, "refuse to open pull request")
+	}
 	return nil
 }
 

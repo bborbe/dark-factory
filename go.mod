@@ -1,19 +1,19 @@
 module github.com/bborbe/dark-factory
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/adrg/frontmatter v0.2.0
-	github.com/bborbe/collection v1.21.9
-	github.com/bborbe/errors v1.7.1
-	github.com/bborbe/http v1.28.2
-	github.com/bborbe/log v1.7.10
-	github.com/bborbe/run v1.13.0
-	github.com/bborbe/time v1.27.30
-	github.com/bborbe/validation v1.5.12
+	github.com/bborbe/collection v1.21.10
+	github.com/bborbe/errors v1.7.2
+	github.com/bborbe/http v1.29.0
+	github.com/bborbe/log v1.7.11
+	github.com/bborbe/run v1.13.1
+	github.com/bborbe/time v1.27.31
+	github.com/bborbe/validation v1.5.13
 	github.com/fsnotify/fsnotify v1.10.1
-	github.com/onsi/ginkgo/v2 v2.34.0
-	github.com/onsi/gomega v1.44.0
+	github.com/onsi/ginkgo/v2 v2.36.0
+	github.com/onsi/gomega v1.45.0
 	github.com/stretchr/testify v1.12.1
 	go.uber.org/goleak v1.3.0
 	gopkg.in/yaml.v3 v3.0.1
@@ -22,20 +22,19 @@ require (
 require (
 	github.com/BurntSushi/toml v1.6.0 // indirect
 	github.com/Masterminds/semver/v3 v3.5.0 // indirect
-	github.com/bborbe/kv v1.21.31 // indirect
+	github.com/bborbe/kv v1.21.32 // indirect
 	github.com/bborbe/math v1.4.22 // indirect
-	github.com/bborbe/parse v1.12.9 // indirect
-	github.com/bborbe/sentry v1.11.1 // indirect
+	github.com/bborbe/parse v1.12.10 // indirect
+	github.com/bborbe/sentry v1.11.2 // indirect
 	github.com/beorn7/perks v1.0.1 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/getsentry/sentry-go v0.50.0 // indirect
-	github.com/gkampitakis/go-snaps v0.5.22 // indirect
 	github.com/go-errors/errors v1.5.1 // indirect
 	github.com/go-logr/logr v1.4.4 // indirect
 	github.com/go-task/slim-sprig/v3 v3.0.0 // indirect
 	github.com/golang/glog v1.2.5 // indirect
 	github.com/google/go-cmp v0.7.0 // indirect
-	github.com/google/pprof v0.0.0-20261118010117-084b33a85f63 // indirect
+	github.com/google/pprof v0.0.0-20261207092506-5fc685c84086 // indirect
 	github.com/gorilla/mux v1.8.1 // indirect
 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
 	github.com/pandatix/go-abnf v0.5.5 // indirect
@@ -44,8 +43,6 @@ require (
 	github.com/prometheus/client_model v0.6.3 // indirect
 	github.com/prometheus/common v0.74.0 // indirect
 	github.com/prometheus/procfs v0.23.0 // indirect
-	github.com/rogpeppe/go-internal v1.15.0 // indirect
-	github.com/tidwall/match v1.2.0 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
 	golang.org/x/mod v0.43.0 // indirect
 	golang.org/x/net v0.63.0 // indirect

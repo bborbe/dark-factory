@@ -677,6 +677,39 @@ var taskIdentifierRegexp = regexp.MustCompile(
 	`(?i)^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`,
 )
 
+// ErrMissingTask is returned when a prompt reaches the PR-opening path with no
+// usable `task:` identifier in its frontmatter.
+var ErrMissingTask = stderrors.New("prompt has no task identifier")
+
+// ValidateTaskForPR refuses a prompt whose PR would open with no `Task:` line.
+//
+// PRBody omits that line when the frontmatter task is empty or not a UUID, so a
+// prompt that reaches the emitter without one opens a PR that reads unowned until
+// a human edits its body. Only the generator stamps the field, so every
+// hand-written prompt re-opens that class — fail closed at the emitter instead,
+// naming the prompt path and the missing field.
+func (pf *PromptFile) ValidateTaskForPR(ctx context.Context) error {
+	task := pf.Task()
+	if task == "" {
+		return errors.Wrapf(
+			ctx,
+			ErrMissingTask,
+			"prompt %s has no task: frontmatter — the PR body would carry no Task: line and read unowned; add the owning vault task_identifier to the prompt",
+			pf.Path,
+		)
+	}
+	if !taskIdentifierRegexp.MatchString(task) {
+		return errors.Wrapf(
+			ctx,
+			ErrMissingTask,
+			"prompt %s has task: %q, which is not a UUID — the PR body would carry no Task: line and read unowned; use the owning vault task_identifier",
+			pf.Path,
+			task,
+		)
+	}
+	return nil
+}
+
 // PRBody composes the pull-request body from the prompt's summary, spec links,
 // issue reference and vault task identifier. The `Task: <uuid>` line is what binds
 // the PR to its owning task; a non-UUID value is omitted so the body never claims

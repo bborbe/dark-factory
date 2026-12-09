@@ -160,10 +160,14 @@ func (l *lazyProcessorForwarder) ProcessPrompt(ctx context.Context, pr prompt.Pr
 
 // newProcessorTestPromptFile creates a PromptFile with approved status for use in processor tests.
 // It is a package-level helper so it can be shared across split test files.
+// The task identifier is set because the PR-opening paths refuse a prompt without one.
 func newProcessorTestPromptFile(path string, body string) *prompt.PromptFile {
 	return prompt.NewPromptFile(
 		path,
-		prompt.Frontmatter{Status: string(prompt.ApprovedPromptStatus)},
+		prompt.Frontmatter{
+			Status: string(prompt.ApprovedPromptStatus),
+			Task:   "b38997a4-7cee-48a3-8646-b65025da25b0",
+		},
 		[]byte(body),
 		libtime.NewCurrentDateTime(),
 	)

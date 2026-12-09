@@ -10,6 +10,10 @@ Please choose versions by [Semantic Versioning](http://semver.org/).
 
 > **Known-broken versions:** `v0.179.0` and `v0.179.1` shipped a `dark-factory healthcheck` subcommand that did not actually work — boot/mount/claude probes failed against any real `.dark-factory.yaml` project (container-name leading `-`, foreground `docker run` design never executed wait/exec, mount probe missing `/workspace` bind, claude probe missing `<claudeDir>` mount). All other commands (`run`, `daemon`, `spec`, `prompt`, `doctor`) function normally in those versions. Fixed in `v0.180.0+`. `go install github.com/bborbe/dark-factory@latest` picks up the fix; only pinned `@v0.179.x` consumers see broken healthcheck.
 
+## Unreleased
+
+- fix: refuse to open a PR from a prompt whose frontmatter carries no usable `task:` identifier. `PRBody()` silently omits the `Task:` line when the field is empty or not a UUID, and only the generator ever stamps it — so every hand-written prompt that bypassed the generator opened a PR that read unowned until a human edited its body (`bborbe/vault-cli#441`, `#439`). Both PR-opening paths now call `PromptFile.ValidateTaskForPR` first: `buildPRBody`'s caller `findOrCreatePR` (the `run`/daemon path) and `prompt complete`'s `completePRWorkflow`. On the `prompt complete` path the check runs **before** the prompt is moved to `completed` and its move committed, so a refusal leaves the prompt untouched rather than half-completed with no PR. The run exits non-zero, names the prompt path and the missing field, and opens no PR; a prompt carrying a valid UUID still emits `Task: <uuid>` unchanged. The refusal is the fix, not a derivation — dark-factory reads prompts from the target repo and never the vault.
+
 ## v0.201.2
 
 - chore: update Go to 1.27.5 and github.com/bborbe/collection to v1.21.10, github.com/bborbe/errors to v1.7.2, github.com/bborbe/http to v1.29.0, github.com/bborbe/log to v1.7.11, github.com/bborbe/run to v1.13.1, github.com/bborbe/time to v1.27.31, github.com/bborbe/validation to v1.5.13, github.com/onsi/ginkgo/v2 to v2.36.0, github.com/onsi/gomega to v1.45.0

@@ -101,6 +101,19 @@ func (c *promptCompleteCommand) Run(ctx context.Context, args []string) error {
 
 	gitCtx := context.WithoutCancel(ctx)
 
+	// Decide the workflow and refuse an untaskable prompt BEFORE mutating anything.
+	// The PR path cannot open a PR from a prompt with no task identifier, and that
+	// refusal must not leave the prompt moved to completed with its move committed —
+	// a half-state with no PR and no way back. Evaluating the release gate first is
+	// read-only: it only asks the branch.
+	branch, shouldRelease, err := c.evaluateReleaseGate(gitCtx)
+	if err != nil {
+		return errors.Wrap(ctx, err, "detect current branch")
+	}
+	if err := c.refuseUntaskablePRPrompt(ctx, pf, shouldRelease); err != nil {
+		return err
+	}
+
 	if err := c.promptManager.MoveToCompleted(ctx, path); err != nil {
 		return errors.Wrap(ctx, err, "move to completed")
 	}
@@ -109,11 +122,6 @@ func (c *promptCompleteCommand) Run(ctx context.Context, args []string) error {
 		return errors.Wrap(ctx, err, "commit completed file")
 	}
 
-	// Detect current branch and decide release vs commit-only.
-	branch, shouldRelease, err := c.evaluateReleaseGate(gitCtx)
-	if err != nil {
-		return errors.Wrap(ctx, err, "detect current branch")
-	}
 	if !shouldRelease {
 		reason := "autoRelease=false"
 		if c.autoRelease && !c.forceRelease && branch != "master" {
@@ -138,6 +146,24 @@ func (c *promptCompleteCommand) Run(ctx context.Context, args []string) error {
 	}
 
 	fmt.Printf("completed: %s\n", filepath.Base(path))
+	return nil
+}
+
+// refuseUntaskablePRPrompt refuses, before anything is mutated, a prompt that would
+// reach the PR-opening path with no task identifier. The PR body would carry no
+// `Task:` line and read unowned, and refusing after the move would leave the prompt
+// completed with no PR.
+func (c *promptCompleteCommand) refuseUntaskablePRPrompt(
+	ctx context.Context,
+	pf *prompt.PromptFile,
+	shouldRelease bool,
+) error {
+	if !shouldRelease || !c.pr {
+		return nil
+	}
+	if err := pf.ValidateTaskForPR(ctx); err != nil {
+		return errors.Wrap(ctx, err, "refuse to open pull request")
+	}
 	return nil
 }
 
@@ -175,6 +201,8 @@ func (c *promptCompleteCommand) completeDirectWorkflow(
 }
 
 // completePRWorkflow handles commit/push/PR for PR or worktree workflow.
+// It refuses before committing or pushing when the prompt carries no task
+// identifier: a PR opened without one reads unowned until a human edits its body.
 func (c *promptCompleteCommand) completePRWorkflow(
 	gitCtx context.Context,
 	ctx context.Context,
@@ -182,6 +210,10 @@ func (c *promptCompleteCommand) completePRWorkflow(
 	title string,
 	completedPath string,
 ) error {
+	if err := pf.ValidateTaskForPR(ctx); err != nil {
+		return errors.Wrap(ctx, err, "refuse to open pull request")
+	}
+
 	branch := pf.Branch()
 	if branch == "" {
 		branch = "dark-factory/" + strings.TrimSuffix(filepath.Base(completedPath), ".md")

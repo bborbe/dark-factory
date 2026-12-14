@@ -183,7 +183,7 @@ After a successful auto-release, both `git status` (clean) and `git rev-list @{u
 
 A **GitHub Release** is a separate, deliberate act — distinct from the tag. It adds release notes, an entry on the repo's Releases tab, an RSS/atom feed for subscribers, and optional binary assets.
 
-**Publishing a Release also ships the Homebrew cask.** `.github/workflows/release.yml` triggers on `release: published` and runs goreleaser, which builds darwin/linux archives, attaches them to this Release (`release.mode: append`), and pushes the cask to [`bborbe/homebrew-tap`](https://github.com/bborbe/homebrew-tap). So publishing here is what makes `brew install bborbe/tap/dark-factory` serve the new version.
+**Publishing a Release also ships the Homebrew cask — from this Mac, not from CI.** The Darwin binary is signed with the login-keychain `bborbe local codesign` identity before it is archived (`builds[].hooks.post` runs `scripts/sign-darwin.sh`), and a CI runner holds no signing key. So the archives and the cask are published by `scripts/release.sh`, run on the tagged commit: it refuses to run off a tag, refuses to build when the identity is absent, uploads the darwin/linux archives, and pushes the cask to [`bborbe/homebrew-tap`](https://github.com/bborbe/homebrew-tap). There is no `release.yml`; this script is the only publish step, and it is what makes `brew install bborbe/tap/dark-factory` serve the new version.
 
 **A tag alone never reaches brew.** This is deliberate: `autoRelease` tags every approved prompt, and publishing a cask per tag would bypass the scenario gate entirely. The gate below is the only thing standing between a merge and a Homebrew user — which is why it is walked in full, not sampled.
 
@@ -216,11 +216,12 @@ above skips the heading and stops at the next one.
 
 Verify on github.com → Releases tab. The Release object can be edited (notes, draft state) without retagging.
 
-Then confirm the cask actually shipped — publishing the Release only *starts* the workflow:
+Then confirm the cask actually shipped — publishing the Release does not attach anything; the local script does:
 
 ```bash
-# 1. The release workflow ran and succeeded
-gh run list --workflow=release.yml --limit 1
+# 1. You are on the release tag, and the signed release ran
+git tag --points-at HEAD
+./scripts/release.sh
 
 # 2. goreleaser attached archives to THIS release (not a duplicate one)
 gh release view "$TAG" --json assets --jq '.assets[].name'
@@ -233,7 +234,7 @@ gh api repos/bborbe/homebrew-tap/contents/Casks/dark-factory.rb --jq '.content' 
 brew update && brew install bborbe/tap/dark-factory && dark-factory --version
 ```
 
-If step 1 shows no run, the Release was created as a **draft** — drafts do not fire `release: published`. Publish it (`gh release edit "$TAG" --draft=false`) and the workflow will trigger.
+`./scripts/release.sh` fails loudly instead of shipping an unsigned binary: off a tag it refuses, and with the identity missing from the login keychain it exits before building.
 
 ## Plugin release (manual)
 

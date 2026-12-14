@@ -17,6 +17,15 @@ builds:
     ldflags:
       - -s -w
       - -X github.com/bborbe/dark-factory/pkg/version.Version={{ .Tag }}
+    # Sign the Darwin binary before it is archived, so the archive holds signed
+    # bytes and the checksum and the cask hash are computed from that archive.
+    # The linux_* targets exit 0 unsigned inside the script. The identifier is
+    # fixed (`de.bborbe.dark-factory`) and must never carry a version,
+    # architecture or pid — TCC keys its grant on the certificate leaf plus this
+    # identifier, so a per-build value would drop the grant on every release.
+    hooks:
+      post:
+        - cmd: 'sh scripts/sign-darwin.sh "{{ .Target }}" "{{ .Path }}" de.bborbe.dark-factory'
 
 archives:
   - id: dark-factory
@@ -56,8 +65,11 @@ homebrew_casks:
     commit_author:
       name: goreleaser-bot
       email: goreleaser@benjamin-borbe.de
-    # The binary is unsigned; strip the download quarantine so it runs without a
-    # Gatekeeper "unidentified developer" prompt on first use.
+    # The Darwin binary is signed with the local `bborbe local codesign`
+    # certificate (see scripts/sign-darwin.sh), but that certificate is
+    # self-signed rather than notarized, so Gatekeeper still blocks a quarantined
+    # download. Strip the quarantine so it runs without an "unidentified
+    # developer" prompt on first use.
     hooks:
       post:
         install_steps: |

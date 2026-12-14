@@ -12,6 +12,7 @@
 /.update-logs/
 /dark-factory
 /data
+/dist
 /gha-creds-*.json
 /prompts/.dark-factory.lock
 /prompts/**/*.md.lock

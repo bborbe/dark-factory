@@ -124,7 +124,17 @@ func (r *oneShotRunner) Run(ctx context.Context) error {
 	}
 
 	// Loop: generate from approved specs, then drain queue; repeat until idle.
-	return r.drainLoop(ctx)
+	// The processor returns nil on ctx.Done (the daemon relies on that for a clean
+	// exit). A one-shot run cancelled by a signal is not a successful run: report
+	// the cancellation so main exits non-zero. Idle exit cancels only the
+	// processor's derived context, so the parent ctx stays live on a normal finish.
+	if err := r.drainLoop(ctx); err != nil {
+		return err
+	}
+	if err := ctx.Err(); err != nil {
+		return errors.Wrap(ctx, err, "one-shot run cancelled")
+	}
+	return nil
 }
 
 // drainLoop delegates to the processor's event loop. The onIdle callback (injected via factory)

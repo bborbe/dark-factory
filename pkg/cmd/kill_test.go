@@ -138,4 +138,30 @@ var _ = Describe("KillCommand", func() {
 			Expect(signals).To(ContainElement(syscall.SIGKILL))
 		})
 	})
+
+	Describe("context cancelled while waiting for daemon exit", func() {
+		It("returns an error and does not send SIGKILL", func() {
+			pid := 12347
+			err := os.WriteFile(lockFilePath, []byte(fmt.Sprintf("%d\n", pid)), 0600)
+			Expect(err).NotTo(HaveOccurred())
+
+			cancelCtx, cancel := context.WithCancel(ctx)
+			defer cancel()
+
+			var signals []syscall.Signal
+			mockSignal := func(p int, sig syscall.Signal) error {
+				signals = append(signals, sig)
+				// Process never dies — always report alive for Signal(0)
+				return nil
+			}
+			cancelOnFirstSleep := func(_ time.Duration) {
+				cancel()
+			}
+
+			killCmd := cmd.NewKillCommand(lockFilePath, mockSignal, cancelOnFirstSleep)
+			err = killCmd.Run(cancelCtx, nil)
+			Expect(err).To(HaveOccurred())
+			Expect(signals).NotTo(ContainElement(syscall.SIGKILL))
+		})
+	})
 })

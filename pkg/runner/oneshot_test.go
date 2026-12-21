@@ -188,6 +188,29 @@ var _ = Describe("OneShotRunner", func() {
 		},
 	)
 
+	It(
+		"should return an error when context is cancelled while Process is running and Process returns nil",
+		func() {
+			setupMocks()
+			// The real processor.Process returns nil on ctx.Done (the daemon relies on
+			// that for a clean exit); the one-shot runner must still report cancellation.
+			processor.ProcessStub = func(ctx context.Context) error {
+				cancel()
+				return nil
+			}
+
+			r := newTestOneShotRunner(
+				promptsDir,
+				promptsDir,
+				filepath.Join(promptsDir, "completed"),
+			)
+
+			err := r.Run(ctx)
+			Expect(err).To(HaveOccurred())
+			Expect(err).To(MatchError(context.Canceled))
+		},
+	)
+
 	It("should return error when lock acquire fails", func() {
 		locker.AcquireReturns(context.DeadlineExceeded)
 

@@ -126,7 +126,13 @@ func (f *fixer) Apply(
 
 	var result ApplyResult
 	for _, finding := range findings {
-		af, sf, ff := f.applyFinding(ctx, finding, opts)
+		if err := ctx.Err(); err != nil {
+			return result, errors.Wrap(ctx, err, "apply cancelled")
+		}
+		af, sf, ff, err := f.applyFinding(ctx, finding, opts)
+		if err != nil {
+			return result, err
+		}
 		result.Applied = append(result.Applied, af...)
 		result.Skipped = append(result.Skipped, sf...)
 		result.Failed = append(result.Failed, ff...)
@@ -138,12 +144,15 @@ func (f *fixer) applyFinding(
 	ctx context.Context,
 	finding Finding,
 	opts ApplyOptions,
-) (applied []AppliedFix, skipped []SkippedFix, failed []FailedFix) {
+) (applied []AppliedFix, skipped []SkippedFix, failed []FailedFix, err error) {
 	// Ask for confirmation unless --yes.
 	if !opts.Yes {
 		fmt.Fprintf(opts.Stdout, "Apply? [y/N] ")
-		line, err := f.readLine(opts.Stdin)
-		if err != nil || (line != "y" && line != "Y") {
+		line, readErr := f.readLine(ctx, opts.Stdin)
+		if ctx.Err() != nil {
+			return nil, nil, nil, errors.Wrap(ctx, ctx.Err(), "read confirmation cancelled")
+		}
+		if readErr != nil || (line != "y" && line != "Y") {
 			skipped = append(skipped, SkippedFix{
 				Category:    finding.Category,
 				TargetPaths: finding.TargetPaths,
@@ -156,10 +165,10 @@ func (f *fixer) applyFinding(
 	switch finding.Category {
 	case CategoryDuplicateSpecNumbers:
 		af, ff := f.fixDuplicateSpecNumbers(ctx, finding, opts)
-		return af, nil, ff
+		return af, nil, ff, nil
 	case CategoryPromptedNotSwept:
 		af, ff := f.fixPromptedNotSwept(ctx, finding, opts)
-		return af, nil, ff
+		return af, nil, ff, nil
 	case CategoryVerifyingStale:
 		skipped = append(skipped, SkippedFix{
 			Category:    finding.Category,
@@ -186,16 +195,16 @@ func (f *fixer) applyFinding(
 		return
 	case CategoryOrphanPromptLink:
 		af, ff := f.fixOrphanPromptLink(ctx, finding, opts)
-		return af, nil, ff
+		return af, nil, ff, nil
 	case CategoryOrphanInProgressPrompt:
 		af, sf, ff := f.fixOrphanInProgressPrompt(ctx, finding, opts)
-		return af, sf, ff
+		return af, sf, ff, nil
 	case CategoryStatusDirMismatch:
 		af, ff := f.fixStatusDirMismatch(ctx, finding, opts)
-		return af, nil, ff
+		return af, nil, ff, nil
 	case CategoryLegacyLockFile:
 		af, ff := f.fixLegacyLockFile(ctx, finding, opts)
-		return af, nil, ff
+		return af, nil, ff, nil
 	case CategoryParseError:
 		skipped = append(skipped, SkippedFix{
 			Category:    finding.Category,
@@ -213,10 +222,24 @@ func (f *fixer) applyFinding(
 	}
 }
 
-func (f *fixer) readLine(r io.Reader) (string, error) {
-	scanner := bufio.NewScanner(r)
-	if scanner.Scan() {
-		return strings.TrimSpace(scanner.Text()), scanner.Err()
+func (f *fixer) readLine(ctx context.Context, r io.Reader) (string, error) {
+	type lineResult struct {
+		line string
+		err  error
 	}
-	return "", scanner.Err()
+	ch := make(chan lineResult, 1)
+	go func() {
+		scanner := bufio.NewScanner(r)
+		if scanner.Scan() {
+			ch <- lineResult{line: strings.TrimSpace(scanner.Text()), err: scanner.Err()}
+			return
+		}
+		ch <- lineResult{err: scanner.Err()}
+	}()
+	select {
+	case <-ctx.Done():
+		return "", ctx.Err()
+	case res := <-ch:
+		return res.line, res.err
+	}
 }

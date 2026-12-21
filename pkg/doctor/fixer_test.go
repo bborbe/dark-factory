@@ -8,6 +8,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -139,6 +140,44 @@ var _ = Describe("Fixer", func() {
 			Expect(result.Skipped).To(HaveLen(1))
 			Expect(result.Skipped[0].Detail).To(Equal("operator declined"))
 			Expect(result.Applied).To(BeEmpty())
+		})
+
+		It("returns an error and applies nothing when ctx is cancelled at the prompt", func() {
+			fixer := doctor.NewFixer(makeDeps())
+			pr, pw := io.Pipe()
+			defer pw.Close()
+			cancelCtx, cancel := context.WithCancel(ctx)
+			defer cancel()
+			findings := []doctor.Finding{
+				{
+					Category:    doctor.CategoryDuplicateSpecNumbers,
+					TargetPaths: []string{"/path/to/spec.md"},
+					FixCommand:  "dark-factory spec renumber 001 002",
+					Detail:      "spec 001 has duplicate number",
+				},
+			}
+			type outcome struct {
+				result doctor.ApplyResult
+				err    error
+			}
+			done := make(chan outcome, 1)
+			go func() {
+				result, err := fixer.Apply(cancelCtx, findings, doctor.ApplyOptions{
+					Yes:             false,
+					Stdin:           pr,
+					Stdout:          stdout,
+					Stderr:          stderr,
+					AuditLogPath:    auditPath,
+					FileLockTimeout: 5 * time.Second,
+				})
+				done <- outcome{result: result, err: err}
+			}()
+			time.Sleep(50 * time.Millisecond)
+			cancel()
+			var out outcome
+			Eventually(done, time.Second).Should(Receive(&out))
+			Expect(out.err).To(HaveOccurred())
+			Expect(out.result.Applied).To(BeEmpty())
 		})
 
 		It("applies when yes=false and operator confirms with y", func() {

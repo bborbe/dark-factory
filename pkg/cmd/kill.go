@@ -98,7 +98,9 @@ func (k *killCommand) Run(ctx context.Context, _ []string) error {
 	const maxPolls = 10
 	const pollInterval = 500 * time.Millisecond
 	for i := 0; i < maxPolls; i++ {
-		k.sleepFunc(pollInterval)
+		if err := k.waitPoll(ctx, pollInterval); err != nil {
+			return err
+		}
 		if err := k.signalFunc(pid, syscall.Signal(0)); err != nil {
 			// Process exited
 			fmt.Printf("daemon stopped (pid %d)\n", pid)
@@ -110,4 +112,22 @@ func (k *killCommand) Run(ctx context.Context, _ []string) error {
 	_ = k.signalFunc(pid, syscall.SIGKILL)
 	fmt.Printf("daemon killed (pid %d)\n", pid)
 	return nil
+}
+
+// waitPoll waits pollInterval or until ctx is cancelled, whichever comes first.
+func (k *killCommand) waitPoll(ctx context.Context, pollInterval time.Duration) error {
+	if err := ctx.Err(); err != nil {
+		return errors.Wrap(ctx, err, "kill cancelled while waiting for daemon exit")
+	}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		k.sleepFunc(pollInterval)
+	}()
+	select {
+	case <-ctx.Done():
+		return errors.Wrap(ctx, ctx.Err(), "kill cancelled while waiting for daemon exit")
+	case <-done:
+		return nil
+	}
 }

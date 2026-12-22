@@ -1504,15 +1504,12 @@ var _ = Describe("Runner", func() {
 			manager.NormalizeFilenamesReturns(nil, nil)
 
 			processor.ProcessStub = func(ctx context.Context) error {
-				<-ctx.Done()
 				return nil
 			}
 
 			r := makeOneShotRunner(true)
-			runCtx, runCancel := context.WithTimeout(ctx, 500*time.Millisecond)
-			defer runCancel()
 
-			err := r.Run(runCtx)
+			err := r.Run(ctx)
 			Expect(err).To(BeNil())
 		})
 
@@ -1548,16 +1545,13 @@ var _ = Describe("Runner", func() {
 			manager.NormalizeFilenamesReturns(nil, nil)
 
 			processor.ProcessStub = func(ctx context.Context) error {
-				<-ctx.Done()
 				return nil
 			}
 
 			for _, hideGit := range []bool{true, false} {
 				r := makeOneShotRunner(hideGit)
-				runCtx, runCancel := context.WithTimeout(ctx, 500*time.Millisecond)
-				defer runCancel()
 
-				err := r.Run(runCtx)
+				err := r.Run(ctx)
 				Expect(err).To(BeNil())
 			}
 		})

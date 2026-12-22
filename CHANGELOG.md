@@ -10,6 +10,10 @@ Please choose versions by [Semantic Versioning](http://semver.org/).
 
 > **Known-broken versions:** `v0.179.0` and `v0.179.1` shipped a `dark-factory healthcheck` subcommand that did not actually work — boot/mount/claude probes failed against any real `.dark-factory.yaml` project (container-name leading `-`, foreground `docker run` design never executed wait/exec, mount probe missing `/workspace` bind, claude probe missing `<claudeDir>` mount). All other commands (`run`, `daemon`, `spec`, `prompt`, `doctor`) function normally in those versions. Fixed in `v0.180.0+`. `go install github.com/bborbe/dark-factory@latest` picks up the fix; only pinned `@v0.179.x` consumers see broken healthcheck.
 
+## Unreleased
+
+- fix: `dark-factory kill` ends within 1s with a non-zero exit on SIGINT/SIGTERM instead of waiting out the 5s daemon-pid poll loop and exiting 0; `dark-factory run` exits non-zero when cancelled by a signal instead of reporting the interrupted run as a success (`daemon` still exits 0 for graceful shutdown).
+
 ## v0.201.5
 
 - fix: `dark-factory doctor --fix` exits non-zero when SIGINT/SIGTERM arrives at the `Apply? [y/N]` prompt instead of hanging on stdin; the prompt read now observes the command context and applies no fix.

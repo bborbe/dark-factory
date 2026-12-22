@@ -24,12 +24,12 @@ Prompts are stored at the **git root** of their target project: `{git_root}/prom
 <prompt_discovery>
 **Finding prompts - resolution order:**
 
-1. **Absolute/relative path given** (e.g., `~/Documents/workspaces/trading/prompts/005`):
+1. **Absolute/relative path given** (e.g., `~/code/trading/prompts/005`):
    - Use directly
 2. **Number given** (e.g., "005", "5"):
    - Check `./prompts/` relative to CWD (works when CWD is the git repo, e.g., in Docker)
    - If not found, find git root of CWD: `git rev-parse --show-toplevel` → check `{git_root}/prompts/`
-   - If still not found, scan all workspaces: `find ~/Documents/workspaces -maxdepth 2 -type d -name prompts 2>/dev/null`
+   - If still not found, scan all workspaces: `find ~/code -maxdepth 2 -type d -name prompts 2>/dev/null`
    - Search each found prompts dir for matching number
    - If multiple matches across repos → list and ask user to pick
 3. **Partial name given** (e.g., "retry", "notification"):
@@ -46,7 +46,7 @@ The user will specify which prompt(s) to run via $ARGUMENTS, which can be:
 - Empty (no arguments): Run the most recently created prompt
 - A prompt number (e.g., "001", "5", "42")
 - A partial filename (e.g., "user-auth", "dashboard")
-- A full path (e.g., "~/Documents/workspaces/trading/prompts/005")
+- A full path (e.g., "~/code/trading/prompts/005")
 
 **Note:** Model selection flags (--haiku, --sonnet, --opus) are not supported in YOLO. The container launches with the model specified in the Dockerfile.
 </input>
@@ -61,7 +61,7 @@ Parse $ARGUMENTS to extract:
 <examples>
 - "005" → Single prompt: 005, model: inherit from parent
 - "005 --haiku" → Single prompt: 005, model: haiku
-- "~/Documents/workspaces/trading/prompts/005" → Single prompt at absolute path
+- "~/code/trading/prompts/005" → Single prompt at absolute path
 - "005 006 007" → Multiple prompts: [005, 006, 007], strategy: sequential (default), model: inherit
 - "005 006 007 --parallel" → Multiple prompts: [005, 006, 007], strategy: parallel, model: inherit
 - "005 006 007 --parallel --haiku" → Multiple prompts: [005, 006, 007], strategy: parallel, model: haiku

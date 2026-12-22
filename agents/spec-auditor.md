@@ -176,7 +176,7 @@ For every config field, opt-out flag, threshold variable, branch in Desired Beha
 >
 > Generated prompts will need to `git clone <other-repo>` into the container and then `git push` against it — which fails: the container has no credentials for `<other-repo>`. The local commit inside the container is lost when the container exits.
 >
-> **Fix:** move this spec to `<other-repo>`'s own dark-factory pipeline (e.g. `~/Documents/workspaces/<other-repo>/specs/`). That project's daemon mounts `<other-repo>` as `/workspace` and owns its write credentials. All file paths in the moved spec should become repo-relative (drop the `<other-owner>/<other-repo>/` prefix).
+> **Fix:** move this spec to `<other-repo>`'s own dark-factory pipeline (e.g. `~/code/<other-repo>/specs/`). That project's daemon mounts `<other-repo>` as `/workspace` and owns its write credentials. All file paths in the moved spec should become repo-relative (drop the `<other-owner>/<other-repo>/` prefix).
 >
 > **Exception:** if the spec genuinely modifies BOTH repos (rare and likely a sign of an undocumented shared library), the auditor flags Recommendation instead and requires the spec to explicitly state which fraction targets each repo + which prompts will be cross-cut. Default assumption is mistake, not intentional cross-cutting.
 

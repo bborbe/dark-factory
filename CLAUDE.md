@@ -84,10 +84,10 @@ The binary version (CHANGELOG top entry + git tag) is a **separate stream** mana
 
 ```bash
 # Find all dark-factory projects
-find ~/Documents/workspaces -maxdepth 3 -type f -name ".dark-factory.yaml" -not -path "*/vendor/*"
+find ~/code -maxdepth 3 -type f -name ".dark-factory.yaml" -not -path "*/vendor/*"
 
 # Add gitignore entry to all dark-factory projects
-~/Documents/workspaces/scripts/gitignore-add-exclude.sh '/<entry>'
+~/code/scripts/gitignore-add-exclude.sh '/<entry>'
 ```
 
 ## Development Standards
@@ -96,10 +96,10 @@ This project follows the [coding-guidelines](https://github.com/bborbe/coding-gu
 
 ### Key Reference Guides
 
-- **[go-architecture-patterns.md](~/Documents/workspaces/coding-guidelines/go-architecture-patterns.md)** - Interface → Constructor → Struct → Method
-- **[go-testing-guide.md](~/Documents/workspaces/coding-guidelines/go-testing-guide.md)** - Ginkgo v2/Gomega testing
-- **[go-makefile-commands.md](~/Documents/workspaces/coding-guidelines/go-makefile-commands.md)** - Build commands
-- **[git-commit-workflow.md](~/Documents/workspaces/coding-guidelines/git-commit-workflow.md)** - Commit process
+- **[go-architecture-patterns.md](~/code/coding-guidelines/go-architecture-patterns.md)** - Interface → Constructor → Struct → Method
+- **[go-testing-guide.md](~/code/coding-guidelines/go-testing-guide.md)** - Ginkgo v2/Gomega testing
+- **[go-makefile-commands.md](~/code/coding-guidelines/go-makefile-commands.md)** - Build commands
+- **[git-commit-workflow.md](~/code/coding-guidelines/git-commit-workflow.md)** - Commit process
 
 ## Architecture
 

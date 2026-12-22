@@ -373,7 +373,7 @@ This is the highest-severity failure mode for a prompt because the work is irrec
 
 > Cross-repo write detected. The prompt clones `<external-remote>` and then issues `<write-op>` against it. The dark-factory container has no credentials for `<external-remote>` — the push will fail at runtime and the local commit inside the container is unrecoverable once the container exits.
 >
-> **Fix:** move the spec to `<external-remote>`'s own dark-factory pipeline (e.g. `~/Documents/workspaces/<external-repo>/specs/`). That project's daemon mounts `<external-remote>` as `/workspace` and owns its write credentials. Cross-repo clone-and-push is not a supported pattern.
+> **Fix:** move the spec to `<external-remote>`'s own dark-factory pipeline (e.g. `~/code/<external-repo>/specs/`). That project's daemon mounts `<external-remote>` as `/workspace` and owns its write credentials. Cross-repo clone-and-push is not a supported pattern.
 >
 > If the external clone is read-only (no `git push` / `gh pr create` follows), this is fine — flag only when writes are attempted.
 

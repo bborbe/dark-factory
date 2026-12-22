@@ -27,7 +27,7 @@ elif [ -f ".dark-factory.yaml" ]; then
 else
   # Search for running daemon via lock files
   PROJECT_DIR=""
-  for lock in $(find ~/Documents/workspaces -name ".dark-factory.lock" -type f 2>/dev/null); do
+  for lock in $(find ~/code -name ".dark-factory.lock" -type f 2>/dev/null); do
     dir=$(dirname "$lock")
     pid=$(cat "$lock" 2>/dev/null)
     if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then

@@ -39,7 +39,7 @@ PASS_COUNT=0
 FAIL_COUNT=0
 
 build_binary() {
-  local src_dir=${1:-${DARK_FACTORY_SRC:-$HOME/Documents/workspaces/dark-factory}}
+  local src_dir=${1:-${DARK_FACTORY_SRC:-$HOME/code/dark-factory}}
   echo "→ building $BIN from $src_dir"
   go build -C "$src_dir" -o "$BIN" .
 }
@@ -76,7 +76,7 @@ setup_sandbox_copy() {
   #   setup_sandbox_copy "$YAML" "sandbox" /path/to/sandbox   # override source path
   local yaml=${1:-$'workflow: direct\nautoRelease: false\nmaxContainers: 999\n'}
   local subdir=${2:-sandbox}
-  local sandbox_src=${3:-${DARK_FACTORY_SANDBOX:-$HOME/Documents/workspaces/dark-factory-sandbox}}
+  local sandbox_src=${3:-${DARK_FACTORY_SANDBOX:-$HOME/code/dark-factory-sandbox}}
   if [ ! -d "$sandbox_src" ]; then
     echo "setup_sandbox_copy: sandbox source missing: $sandbox_src" >&2
     return 1

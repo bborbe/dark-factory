@@ -14,7 +14,7 @@ bash scripts/watch.sh [project-dir]
 ```
    - If project dir given, uses it
    - If cwd has `.dark-factory.yaml`, uses cwd
-   - Otherwise, finds running daemon via `.dark-factory.lock` in `~/Documents/workspaces/`
+   - Otherwise, finds running daemon via `.dark-factory.lock` in `~/code/`
 
 2. Show sound legend:
    - 3x Sosumi = prompt failed, or container silent + stuck (>=15min elapsed, 0 log lines in last 3min) — check log, fix, retry

@@ -6,14 +6,14 @@ status: active
 
 Validates that `preflightCommand` gates prompt execution: when the configured baseline command exits non-zero, dark-factory reports the failure with captured output, keeps the prompt queued, and does not execute it. The gate runs on a cadence (`preflightInterval`) without busy-looping.
 
-Test repo: copy of `~/Documents/workspaces/dark-factory-sandbox`
+Test repo: copy of `$HOME/code/dark-factory-sandbox`
 
 ## Setup
 
 ```bash
-go build -C ~/Documents/workspaces/dark-factory -o /tmp/new-dark-factory .
+go build -C $HOME/code/dark-factory -o /tmp/new-dark-factory .
 WORK_DIR=$(mktemp -d)
-cp -r ~/Documents/workspaces/dark-factory-sandbox "$WORK_DIR/dark-factory-sandbox"
+cp -r $HOME/code/dark-factory-sandbox "$WORK_DIR/dark-factory-sandbox"
 cd "$WORK_DIR/dark-factory-sandbox"
 
 # preflightCommand validation rejects shell metacharacters (security hardening),

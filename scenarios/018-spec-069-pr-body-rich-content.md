@@ -6,16 +6,16 @@ status: draft
 
 Validates that `workflow: branch + pr: true` creates a PR whose body includes the prompt's `<summary>` block, the `Spec:` reference from frontmatter, and ends with `Automated by dark-factory`.
 
-Test repo: copy of `~/Documents/workspaces/dark-factory-sandbox`
+Test repo: copy of `$HOME/code/dark-factory-sandbox`
 
 **Requires:** GitHub remote access for `gh pr create`. Run in a branch with push rights.
 
 ## Setup
 
 ```bash
-go build -C ~/Documents/workspaces/dark-factory -o /tmp/new-dark-factory .
+go build -C $HOME/code/dark-factory -o /tmp/new-dark-factory .
 WORK_DIR=$(mktemp -d)
-cp -r ~/Documents/workspaces/dark-factory-sandbox "$WORK_DIR/dark-factory-sandbox"
+cp -r $HOME/code/dark-factory-sandbox "$WORK_DIR/dark-factory-sandbox"
 cd "$WORK_DIR/dark-factory-sandbox"
 cat > .dark-factory.yaml << 'YAML'
 workflow: branch

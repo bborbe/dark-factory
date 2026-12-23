@@ -6,7 +6,7 @@ status: idea
 
 Validates that with `autoApprovePrompts: true`, when the audit of a generated prompt fails, the daemon stops auto-approving further prompts produced for the same spec; the spec stays in `prompted` state for human intervention; prompts already approved continue to execute.
 
-Test repo: copy of `~/Documents/workspaces/dark-factory-sandbox`
+Test repo: copy of `$HOME/code/dark-factory-sandbox`
 
 Note: this scenario requires a deterministic way to fail audit for the *first* generated prompt while *still* producing at least one more prompt for the same spec. The trigger is left as `idea` until either:
 1. `/dark-factory:audit-prompt` exposes a deterministic-fail mode (e.g. an env var or a magic-string in prompt content), OR
@@ -15,9 +15,9 @@ Note: this scenario requires a deterministic way to fail audit for the *first* g
 ## Setup (tentative)
 
 ```bash
-go build -C ~/Documents/workspaces/dark-factory -o /tmp/new-dark-factory .
+go build -C $HOME/code/dark-factory -o /tmp/new-dark-factory .
 WORK_DIR=$(mktemp -d)
-cp -r ~/Documents/workspaces/dark-factory-sandbox "$WORK_DIR/sandbox"
+cp -r $HOME/code/dark-factory-sandbox "$WORK_DIR/sandbox"
 cd "$WORK_DIR/sandbox"
 cat > .dark-factory.yaml << 'YAML'
 workflow: direct

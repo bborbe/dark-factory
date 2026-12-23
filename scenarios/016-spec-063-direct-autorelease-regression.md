@@ -8,8 +8,8 @@ Validates that the dispatch fix in spec 063 prompt 2 does NOT regress the existi
 
 ## Setup
 
-- [ ] Build the freshly-modified binary: `go build -C ~/Documents/workspaces/dark-factory -o /tmp/new-dark-factory .`
-- [ ] Create sandbox: `WORK_DIR=$(mktemp -d) && cp -r ~/Documents/workspaces/dark-factory-sandbox "$WORK_DIR/sandbox" && cd "$WORK_DIR/sandbox"`
+- [ ] Build the freshly-modified binary: `go build -C $HOME/code/dark-factory -o /tmp/new-dark-factory .`
+- [ ] Create sandbox: `WORK_DIR=$(mktemp -d) && cp -r $HOME/code/dark-factory-sandbox "$WORK_DIR/sandbox" && cd "$WORK_DIR/sandbox"`
 - [ ] `.dark-factory.yaml` set to `workflow: direct` + `autoRelease: true` + `validationCommand: ""` + `validationPrompt: ""`
 - [ ] Sandbox repo has a `CHANGELOG.md` with at least one prior version entry
 - [ ] One trivial prompt approved in `prompts/in-progress/` (e.g. updates a README line)

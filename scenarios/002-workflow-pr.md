@@ -6,16 +6,16 @@ status: active
 
 Validates that a prompt creates a clone, executes in isolation, pushes a feature branch, and opens a PR.
 
-Test repo: copy of `~/Documents/workspaces/dark-factory-sandbox`
+Test repo: copy of `$HOME/code/dark-factory-sandbox`
 
 ## Setup
 
-**Note:** `~/Documents/workspaces/dark-factory-sandbox` is the dedicated test repo for dark-factory's own scenarios. Pushing branches and opening PRs against its GitHub remote is the intended use — that's why it exists as a separate repo from `dark-factory`. PR workflow requires a real GitHub remote for `gh pr create`; this scenario uses the sandbox remote on purpose. Clean up the feature branch and PR after the run.
+**Note:** `$HOME/code/dark-factory-sandbox` is the dedicated test repo for dark-factory's own scenarios. Pushing branches and opening PRs against its GitHub remote is the intended use — that's why it exists as a separate repo from `dark-factory`. PR workflow requires a real GitHub remote for `gh pr create`; this scenario uses the sandbox remote on purpose. Clean up the feature branch and PR after the run.
 
 ```bash
-go build -C ~/Documents/workspaces/dark-factory -o /tmp/new-dark-factory .
+go build -C $HOME/code/dark-factory -o /tmp/new-dark-factory .
 WORK_DIR=$(mktemp -d)
-cp -r ~/Documents/workspaces/dark-factory-sandbox "$WORK_DIR/dark-factory-sandbox"
+cp -r $HOME/code/dark-factory-sandbox "$WORK_DIR/dark-factory-sandbox"
 cd "$WORK_DIR/dark-factory-sandbox"
 cat > .dark-factory.yaml << 'YAML'
 workflow: pr

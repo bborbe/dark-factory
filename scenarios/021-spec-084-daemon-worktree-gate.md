@@ -10,7 +10,7 @@ Validates that `dark-factory daemon` invoked from a worktree-shaped CWD (`.git` 
 
 ```bash
 # Fresh binary from current HEAD
-go build -C ~/Documents/workspaces/dark-factory -o /tmp/new-dark-factory .
+go build -C $HOME/code/dark-factory -o /tmp/new-dark-factory .
 
 WORK_DIR=$(mktemp -d)
 trap 'rm -rf "$WORK_DIR"' EXIT

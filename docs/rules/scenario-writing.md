@@ -108,7 +108,7 @@ Description line right after the title — one sentence starting with "Validates
 
 **2. Self-contained.** Each scenario sets up its own preconditions. No dependency on another scenario having run first.
 
-**2a. Test the code under change, not a stale binary.** When writing scenarios that cover dark-factory itself (meta-scenarios in the dark-factory repo), build a fresh binary in Setup — `go build -C ~/Documents/workspaces/dark-factory -o /tmp/new-dark-factory .` — then invoke `/tmp/new-dark-factory <cmd>` throughout. Plain `go run` does not work because scenarios `cd` into a sandbox with a different go.mod. When writing scenarios for an unrelated project that uses dark-factory, the installed `dark-factory` binary is the right target.
+**2a. Test the code under change, not a stale binary.** When writing scenarios that cover dark-factory itself (meta-scenarios in the dark-factory repo), build a fresh binary in Setup — `go build -C $HOME/code/dark-factory -o /tmp/new-dark-factory .` — then invoke `/tmp/new-dark-factory <cmd>` throughout. Plain `go run` does not work because scenarios `cd` into a sandbox with a different go.mod. When writing scenarios for an unrelated project that uses dark-factory, the installed `dark-factory` binary is the right target.
 
 **3. One journey per file.** Don't combine happy path and failure path — split them into separate scenarios.
 

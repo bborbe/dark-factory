@@ -8,14 +8,14 @@ Validates that the claude-yolo container boots, Claude starts, edits files, and 
 
 For a faster automated check of the boot probe alone (without running a full prompt), use `dark-factory healthcheck` — it executes the same container-boot logic as this scenario in a few seconds and exits non-zero if boot regresses.
 
-Test repo: copy of `~/Documents/workspaces/dark-factory-sandbox`
+Test repo: copy of `$HOME/code/dark-factory-sandbox`
 
 ## Setup
 
 ```bash
-go build -C ~/Documents/workspaces/dark-factory -o /tmp/new-dark-factory .
+go build -C $HOME/code/dark-factory -o /tmp/new-dark-factory .
 WORK_DIR=$(mktemp -d)
-cp -r ~/Documents/workspaces/dark-factory-sandbox "$WORK_DIR/dark-factory-sandbox"
+cp -r $HOME/code/dark-factory-sandbox "$WORK_DIR/dark-factory-sandbox"
 cd "$WORK_DIR/dark-factory-sandbox"
 printf 'pr: false\nworktree: false\nmaxContainers: 999\n' > .dark-factory.yaml
 # Redirect push to local bare repo (avoid polluting real remote)

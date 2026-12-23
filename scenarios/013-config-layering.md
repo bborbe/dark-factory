@@ -12,14 +12,14 @@ Validates the config layering feature introduced in specs 060 and 061. Checks:
 5. `--set dirtyFileThreshold=10` → int override works with correct source
 6. Effective-config log shows the correct `*Source` for each scenario
 
-Test repo: copy of `~/Documents/workspaces/dark-factory-sandbox`
+Test repo: copy of `$HOME/code/dark-factory-sandbox`
 
 ## Setup
 
 ```bash
-go build -C ~/Documents/workspaces/dark-factory -o /tmp/new-dark-factory .
+go build -C $HOME/code/dark-factory -o /tmp/new-dark-factory .
 WORK_DIR=$(mktemp -d)
-cp -r ~/Documents/workspaces/dark-factory-sandbox "$WORK_DIR/dark-factory-sandbox"
+cp -r $HOME/code/dark-factory-sandbox "$WORK_DIR/dark-factory-sandbox"
 cd "$WORK_DIR/dark-factory-sandbox"
 
 # Baseline project config (no model, no hideGit set explicitly)

@@ -9,7 +9,7 @@ Validates that the fix from spec 092 prompt 1 makes `dark-factory prompt complet
 ## Setup
 
 - [ ] Build the freshly-modified binary: `go build -C /workspace -o /tmp/new-dark-factory .`
-- [ ] Create sandbox (master branch): `WORK_DIR=$(mktemp -d) && cp -r ~/Documents/workspaces/dark-factory-sandbox "$WORK_DIR/sandbox" && cd "$WORK_DIR/sandbox"`
+- [ ] Create sandbox (master branch): `WORK_DIR=$(mktemp -d) && cp -r $HOME/code/dark-factory-sandbox "$WORK_DIR/sandbox" && cd "$WORK_DIR/sandbox"`
 - [ ] `.dark-factory.yaml` set to `workflow: direct` + `autoRelease: true` + `validationCommand: ""` + `validationPrompt: ""`
 - [ ] Sandbox repo has a `CHANGELOG.md` with at least one prior version entry
 - [ ] One trivial prompt approved in `prompts/in-progress/` (e.g. updates a README line)

@@ -8,14 +8,14 @@ Validates that `dark-factory run --skip-preflight` (and `daemon`) proceeds to ex
 prompts even when the configured `preflightCommand` would fail. Asserts the startup log records
 the skip, the prompt executes normally, and no baseline-failure report is emitted.
 
-Test repo: copy of `~/Documents/workspaces/dark-factory-sandbox`
+Test repo: copy of `$HOME/code/dark-factory-sandbox`
 
 ## Setup
 
 ```bash
-go build -C ~/Documents/workspaces/dark-factory -o /tmp/new-dark-factory .
+go build -C $HOME/code/dark-factory -o /tmp/new-dark-factory .
 WORK_DIR=$(mktemp -d)
-cp -r ~/Documents/workspaces/dark-factory-sandbox "$WORK_DIR/dark-factory-sandbox"
+cp -r $HOME/code/dark-factory-sandbox "$WORK_DIR/dark-factory-sandbox"
 cd "$WORK_DIR/dark-factory-sandbox"
 
 # preflightCommand validation rejects shell metacharacters (security hardening),

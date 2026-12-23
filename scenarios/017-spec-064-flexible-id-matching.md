@@ -9,9 +9,9 @@ Validates that `dark-factory spec` and `dark-factory prompt` accept four `<id>` 
 ## Setup
 
 ```bash
-go build -C ~/Documents/workspaces/dark-factory -o /tmp/new-dark-factory .
+go build -C $HOME/code/dark-factory -o /tmp/new-dark-factory .
 WORK_DIR=$(mktemp -d)
-cp -r ~/Documents/workspaces/dark-factory-sandbox "$WORK_DIR/project"
+cp -r $HOME/code/dark-factory-sandbox "$WORK_DIR/project"
 cd "$WORK_DIR/project"
 ```
 

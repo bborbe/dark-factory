@@ -63,7 +63,7 @@ If a dark-factory daemon is running on dark-factory itself (the autoRelease loop
 
 ```bash
 # 1. Build a fresh binary (NOT the installed one)
-go build -C ~/Documents/workspaces/dark-factory -o /tmp/new-dark-factory .
+go build -C $HOME/code/dark-factory -o /tmp/new-dark-factory .
 
 # 2. Confirm it built and reports the unreleased version
 /tmp/new-dark-factory --version  # should say "dark-factory dev"

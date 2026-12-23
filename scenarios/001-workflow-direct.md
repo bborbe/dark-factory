@@ -6,12 +6,12 @@ status: active
 
 Validates that a prompt executes on master, creates a commit with version tag, and pushes to remote.
 
-Test repo: copy of `~/Documents/workspaces/dark-factory-sandbox`
+Test repo: copy of `$HOME/code/dark-factory-sandbox`
 
 ## Setup
 
 ```bash
-source ~/Documents/workspaces/dark-factory/scenarios/helper/lib.sh
+source $HOME/code/dark-factory/scenarios/helper/lib.sh
 build_binary
 setup_sandbox_copy "$(printf 'workflow: direct\nautoRelease: true\nmaxContainers: 999\n')" dark-factory-sandbox
 ```

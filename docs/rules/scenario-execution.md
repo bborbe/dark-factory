@@ -19,7 +19,7 @@ gh auth status >/dev/null 2>&1 || gh auth login
 
 # 3. Fresh binary built from CURRENT HEAD (not the installed one)
 rm -rf /tmp/new-dark-factory                  # may exist as a directory from a prior failure
-go build -C ~/Documents/workspaces/dark-factory -o /tmp/new-dark-factory .
+go build -C $HOME/code/dark-factory -o /tmp/new-dark-factory .
 
 # 4. Binary reports the unreleased version (not a tag)
 /tmp/new-dark-factory --version   # expect "dark-factory dev"

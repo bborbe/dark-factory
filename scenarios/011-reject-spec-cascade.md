@@ -6,14 +6,14 @@ status: active
 
 Validates that `dark-factory spec reject` rejects a spec and all its linked prompts atomically, writes audit metadata, places files in `rejected/` directories, and that list commands hide rejected items by default.
 
-Test repo: copy of `~/Documents/workspaces/dark-factory-sandbox`
+Test repo: copy of `$HOME/code/dark-factory-sandbox`
 
 ## Setup
 
 ```bash
-go build -C ~/Documents/workspaces/dark-factory -o /tmp/new-dark-factory .
+go build -C $HOME/code/dark-factory -o /tmp/new-dark-factory .
 WORK_DIR=$(mktemp -d)
-cp -r ~/Documents/workspaces/dark-factory-sandbox "$WORK_DIR/sandbox"
+cp -r $HOME/code/dark-factory-sandbox "$WORK_DIR/sandbox"
 cd "$WORK_DIR/sandbox"
 cat > .dark-factory.yaml << 'YAML'
 workflow: direct

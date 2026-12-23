@@ -68,7 +68,7 @@ The two modes share the same artifacts on disk — `specs/`, `prompts/`, the sam
 
 ## Worked example
 
-Say you want a one-line fix in repo `~/Documents/workspaces/foo`:
+Say you want a one-line fix in repo `$HOME/code/foo`:
 
 ```bash
 # Step 1 — draft the spec

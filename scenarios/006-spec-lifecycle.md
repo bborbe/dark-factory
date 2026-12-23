@@ -6,16 +6,16 @@ status: active
 
 Validates that when the last prompt linked to a spec finishes, the spec auto-transitions from `prompted` to `verifying` without requiring a daemon restart. Regression guard for the order-of-operations bug fixed in `fix-stuck-prompted-specs.md` (workflow_executor_direct phase 2/3 swap) and the periodic sweep ticker.
 
-Test repo: copy of `~/Documents/workspaces/dark-factory-sandbox`
+Test repo: copy of `$HOME/code/dark-factory-sandbox`
 
 Note: dark-factory enforces sequential prompt execution — prompt N requires all prompts 1..N-1 to be in `prompts/completed/`. The sandbox already has `001-test-plugin-resolution.md` in completed, so this scenario uses prompt number `002`.
 
 ## Setup
 
 ```bash
-go build -C ~/Documents/workspaces/dark-factory -o /tmp/new-dark-factory .
+go build -C $HOME/code/dark-factory -o /tmp/new-dark-factory .
 WORK_DIR=$(mktemp -d)
-cp -r ~/Documents/workspaces/dark-factory-sandbox "$WORK_DIR/sandbox"
+cp -r $HOME/code/dark-factory-sandbox "$WORK_DIR/sandbox"
 cd "$WORK_DIR/sandbox"
 cat > .dark-factory.yaml << 'YAML'
 workflow: direct

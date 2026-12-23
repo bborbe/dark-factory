@@ -35,7 +35,7 @@ The helper scripts build `/tmp/new-dark-factory`, set up an isolated sandbox, ru
 **Markdown-only scenarios** (manual fallback):
 
 ```bash
-go build -C ~/Documents/workspaces/dark-factory -o /tmp/new-dark-factory .
+go build -C $HOME/code/dark-factory -o /tmp/new-dark-factory .
 # Walk scenarios/NNN-*.md by hand against /tmp/new-dark-factory.
 # NEVER use the bare `dark-factory` binary — that's the previously installed version
 # and misses unshipped code.

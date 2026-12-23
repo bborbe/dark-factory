@@ -676,7 +676,7 @@ Share documentation or config directories across repos without duplicating them:
 extraMounts:
   - src: ../docs/howto
     dst: /docs
-  - src: ~/Documents/workspaces/coding/docs
+  - src: $HOME/code/coding/docs
     dst: /coding-docs
     readOnly: true
 ```
@@ -719,7 +719,7 @@ Combine with `extraMounts` to mount and reference shared documentation:
 
 ```yaml
 extraMounts:
-  - src: ~/Documents/workspaces/coding/docs
+  - src: $HOME/code/coding/docs
     dst: /docs
 additionalInstructions: |
   Read /docs/go-testing-guide.md before writing any tests.
@@ -774,7 +774,7 @@ notifications:
 env:
   GOPRIVATE: "github.com/myorg/*"
 extraMounts:
-  - src: ~/Documents/workspaces/coding/docs
+  - src: $HOME/code/coding/docs
     dst: /coding-docs
 additionalInstructions: |
   Read /coding-docs/go-testing-guide.md before writing tests.

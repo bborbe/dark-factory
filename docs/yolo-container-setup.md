@@ -157,7 +157,7 @@ Environment variable expansion happens at daemon startup. `HOST_CACHE_DIR` defau
 
 Override by exporting `HOST_CACHE_DIR` explicitly before starting dark-factory.
 
-**Cross-repo file access**: If your prompt references a file in a sibling repo (e.g., `~/Documents/workspaces/other-repo/pkg/foo.go`), it will NOT be accessible inside the container unless mounted via `extraMounts` OR vendored into the current project. Rewrite such references to the vendored copy (`vendor/github.com/bborbe/time/...`) or mount the source repo explicitly.
+**Cross-repo file access**: If your prompt references a file in a sibling repo (e.g., `$HOME/code/other-repo/pkg/foo.go`), it will NOT be accessible inside the container unless mounted via `extraMounts` OR vendored into the current project. Rewrite such references to the vendored copy (`vendor/github.com/bborbe/time/...`) or mount the source repo explicitly.
 
 **Path rewriting gotcha**: Inside the container, `~/.claude-yolo/plugins/...` does not exist — the mount lands at `~/.claude/plugins/...` (i.e., `/home/node/.claude/plugins/...`). Use the in-container path in prompts:
 

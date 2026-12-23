@@ -458,7 +458,7 @@ Dark-factory runs prompts in a Docker container. Never use absolute paths (`/Use
 
 ### Cross-repo references
 
-If a prompt needs to reference code in a sibling repo (e.g., a library at `~/Documents/workspaces/time/`), the file is NOT accessible inside the container. Options:
+If a prompt needs to reference code in a sibling repo (e.g., a library at `$HOME/code/time/`), the file is NOT accessible inside the container. Options:
 
 1. **Point to the vendored copy** — `vendor/github.com/bborbe/time/time_parse-time.go` (preferred when the dep is already vendored).
 2. **Add an `extraMount`** in `.dark-factory.yaml` to mount the sibling repo.

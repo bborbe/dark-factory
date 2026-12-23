@@ -6,16 +6,16 @@ status: draft
 
 Validates that `workflow: branch + pr: true + autoMerge: true + autoRelease: true` creates a feature branch, opens a PR, auto-merges it, and tags master — producing a merge commit in git history, not a linear direct commit.
 
-Test repo: copy of `~/Documents/workspaces/dark-factory-sandbox`
+Test repo: copy of `$HOME/code/dark-factory-sandbox`
 
 **Requires:** GitHub remote access for `gh pr create` and `gh pr merge`. Run in a branch with push rights.
 
 ## Setup
 
 ```bash
-go build -C ~/Documents/workspaces/dark-factory -o /tmp/new-dark-factory .
+go build -C $HOME/code/dark-factory -o /tmp/new-dark-factory .
 WORK_DIR=$(mktemp -d)
-cp -r ~/Documents/workspaces/dark-factory-sandbox "$WORK_DIR/dark-factory-sandbox"
+cp -r $HOME/code/dark-factory-sandbox "$WORK_DIR/dark-factory-sandbox"
 cd "$WORK_DIR/dark-factory-sandbox"
 cat > .dark-factory.yaml << 'YAML'
 workflow: branch

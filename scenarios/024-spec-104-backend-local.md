@@ -20,7 +20,7 @@ per file (guide rule 3): the fail-closed / no-docker path.
 
 ```bash
 # Fresh binary from current HEAD (test the code under change, not an installed binary).
-go build -C ~/Documents/workspaces/dark-factory -o /tmp/new-dark-factory .
+go build -C $HOME/code/dark-factory -o /tmp/new-dark-factory .
 
 WORK_DIR=$(mktemp -d)
 trap 'rm -rf "$WORK_DIR"' EXIT

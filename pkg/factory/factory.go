@@ -673,6 +673,12 @@ func CreateSpecGenerator(
 		cfg.GitconfigFile,
 		cfg.EffectiveHideGit(),
 	)
+	// Only the branch workflow shares the parent worktree's checked-out branch
+	// with the processor; every other workflow runs in its own directory.
+	var brancher generator.BranchSwitcher
+	if cfg.Workflow == config.WorkflowBranch {
+		brancher = git.NewBrancher(git.WithDefaultBranch(cfg.DefaultBranch))
+	}
 	return generator.NewSpecGenerator(
 		createExecutor(
 			cfg.Backend,
@@ -696,7 +702,7 @@ func CreateSpecGenerator(
 		cfg.AutoApprovePrompts,
 		cfg.Prompts.InProgressDir,
 		specGenName,
-		git.NewBrancher(git.WithDefaultBranch(cfg.DefaultBranch)),
+		brancher,
 	)
 }
 

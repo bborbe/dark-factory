@@ -1003,10 +1003,10 @@ var _ = Describe("SpecGenerator", func() {
 					HaveLen(len(prompts)),
 					"every prompt of the set must be approved",
 				)
-				Expect(switches).To(Equal([]string{featureBranch, featureBranch, "master"}))
+				Expect(switches).To(Equal([]string{featureBranch}))
 				Expect(currentBranch).To(
-					Equal("master"),
-					"the loop restores the branch it started on",
+					Equal(featureBranch),
+					"the loop leaves the worktree on the branch that owns the prompts",
 				)
 			})
 		})

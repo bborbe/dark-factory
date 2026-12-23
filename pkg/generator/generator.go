@@ -398,8 +398,9 @@ func (g *dockerSpecGenerator) linkPromptsToSpec(
 // the default branch when that prompt completes. A generated prompt therefore lives
 // on the branch that owns it (the spec's branch), not necessarily on the branch
 // currently checked out, so each iteration switches the worktree to the owning
-// branch before it touches the prompt's file and the loop restores the branch it
-// started on when it ends.
+// branch when the prompt's file is missing from the checked-out branch. The
+// loop leaves the worktree on that branch — the queued prompts live there and
+// the processor's queue scan picks them up.
 func (g *dockerSpecGenerator) autoApproveGeneratedPrompts(
 	ctx context.Context,
 	specBasename string,
@@ -409,8 +410,6 @@ func (g *dockerSpecGenerator) autoApproveGeneratedPrompts(
 	if !g.autoApprovePrompts {
 		return
 	}
-	startBranch := g.currentBranch(ctx)
-	defer g.restoreWorktreeBranch(ctx, startBranch)
 	for i, promptPath := range newFiles {
 		// Each iteration launches an audit subprocess via the YOLO executor.
 		// Stop launching new containers once the caller has cancelled; this
@@ -426,7 +425,7 @@ func (g *dockerSpecGenerator) autoApproveGeneratedPrompts(
 		}
 		promptBasename := filepath.Base(promptPath)
 
-		g.switchToOwningBranch(ctx, specBranch, promptBasename)
+		g.switchToOwningBranch(ctx, specBranch, promptPath, promptBasename)
 
 		if _, statErr := os.Stat(promptPath); os.IsNotExist(statErr) {
 			slog.Info(
@@ -459,9 +458,9 @@ func (g *dockerSpecGenerator) autoApproveGeneratedPrompts(
 		}
 
 		// The audit runs for minutes; the processor may restore the default branch
-		// while it is in flight. Re-resolve the owning branch before touching the
+		// while it is in flight. Re-check the owning branch before touching the
 		// prompt file so the approve step lands on the branch that owns it.
-		g.switchToOwningBranch(ctx, specBranch, promptBasename)
+		g.switchToOwningBranch(ctx, specBranch, promptPath, promptBasename)
 
 		if approveErr := g.approvePromptFromInbox(ctx, promptPath, promptBasename); approveErr != nil {
 			slog.Error(
@@ -492,15 +491,23 @@ func (g *dockerSpecGenerator) currentBranch(ctx context.Context) string {
 }
 
 // switchToOwningBranch switches the shared worktree to the branch that owns the
-// prompt when the worktree is checked out on a different branch — the processor
-// switched it to the feature branch or restored the default branch while the
-// auto-approve loop was running.
+// prompt when the prompt file is not present on the branch currently checked
+// out — the processor restored the default branch while the auto-approve loop
+// was running, and the remaining prompts live on the feature branch only. The
+// loop leaves the worktree on the owning branch when it switches: the approved
+// prompts are queued there, so the processor's next queue scan picks them up,
+// and no deferred switch can move the worktree out from under a prompt the
+// processor has since started.
 func (g *dockerSpecGenerator) switchToOwningBranch(
 	ctx context.Context,
 	owningBranch string,
+	promptPath string,
 	promptBasename string,
 ) {
 	if g.brancher == nil || owningBranch == "" {
+		return
+	}
+	if _, err := os.Stat(promptPath); err == nil {
 		return
 	}
 	current := g.currentBranch(ctx)
@@ -521,23 +528,6 @@ func (g *dockerSpecGenerator) switchToOwningBranch(
 		"branch", owningBranch,
 		"prompt", promptBasename,
 	)
-}
-
-// restoreWorktreeBranch switches the worktree back to the branch it was on when
-// the auto-approve loop started, so the loop leaves the worktree as it found it.
-func (g *dockerSpecGenerator) restoreWorktreeBranch(ctx context.Context, branch string) {
-	if g.brancher == nil || branch == "" {
-		return
-	}
-	current := g.currentBranch(ctx)
-	if current == "" || current == branch {
-		return
-	}
-	if err := g.brancher.Switch(ctx, branch); err != nil {
-		slog.Warn("auto-approve: restore worktree branch failed", "branch", branch, "error", err)
-		return
-	}
-	slog.Info("auto-approve: restored worktree branch", "branch", branch)
 }
 
 // approvePromptFromInbox moves a prompt from inbox to the queue and marks it approved.

@@ -696,6 +696,7 @@ func CreateSpecGenerator(
 		cfg.AutoApprovePrompts,
 		cfg.Prompts.InProgressDir,
 		specGenName,
+		git.NewBrancher(git.WithDefaultBranch(cfg.DefaultBranch)),
 	)
 }
 

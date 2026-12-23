@@ -9,6 +9,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	libtime "github.com/bborbe/time"
@@ -21,6 +22,26 @@ import (
 	"github.com/bborbe/dark-factory/pkg/prompt"
 	"github.com/bborbe/dark-factory/pkg/spec"
 )
+
+// fakeBranchSwitcher stands in for the shared worktree's branch: the tests
+// change current to simulate the processor switching to the feature branch or
+// restoring the default branch, and onSwitch restores the worktree's files.
+type fakeBranchSwitcher struct {
+	current  string
+	onSwitch func(branch string)
+}
+
+func (f *fakeBranchSwitcher) CurrentBranch(_ context.Context) (string, error) {
+	return f.current, nil
+}
+
+func (f *fakeBranchSwitcher) Switch(_ context.Context, name string) error {
+	f.current = name
+	if f.onSwitch != nil {
+		f.onSwitch(name)
+	}
+	return nil
+}
 
 var _ = Describe("SpecGenerator", func() {
 	var (
@@ -77,6 +98,7 @@ var _ = Describe("SpecGenerator", func() {
 			false,
 			"",
 			project.Name("test-project"),
+			nil,
 		)
 
 		// Write a spec file with status "approved"
@@ -640,6 +662,7 @@ var _ = Describe("SpecGenerator", func() {
 					false,
 					"",
 					project.Name("test-project"),
+					nil,
 				)
 				executor.ExecuteStub = func(ctx context.Context, promptContent, logFile, containerName string) error {
 					return os.WriteFile(
@@ -708,6 +731,7 @@ var _ = Describe("SpecGenerator", func() {
 				true,
 				queueDir,
 				project.Name("test-project"),
+				nil,
 			)
 		})
 
@@ -894,12 +918,110 @@ var _ = Describe("SpecGenerator", func() {
 					true,
 					queueDir,
 					project.Name("test-project"),
+					nil,
 				)
 
 				Expect(sgWithMigrator.Generate(ctx, specPath)).To(Succeed())
 
 				// Only the generate call; no audit call since file was gone by the time auto-approve ran
 				Expect(executor.ExecuteCallCount()).To(Equal(1))
+			})
+		})
+
+		Context("default branch restored between the first and third prompt approval", func() {
+			// Regression: on workflow: branch the processor switches the worktree to the
+			// feature branch for the first prompt and restores the default branch when it
+			// completes. The remaining generated prompts live on the feature branch, so
+			// approving them on the default branch failed with a rename ENOENT and left
+			// them stranded in the inbox.
+			It("approves every remaining prompt on the branch that owns it", func() {
+				const featureBranch = "feature/auto-approve"
+				prompts := []string{
+					"150-branch-a.md",
+					"151-branch-b.md",
+					"152-branch-c.md",
+				}
+				switcher := &fakeBranchSwitcher{current: "master"}
+				var switches []string
+				writePrompt := func(name string) {
+					Expect(os.WriteFile(
+						filepath.Join(inboxDir, name),
+						[]byte("---\nstatus: draft\nbranch: "+featureBranch+"\n---\n# Generated"),
+						0600,
+					)).To(Succeed())
+				}
+				switcher.onSwitch = func(branch string) {
+					switches = append(switches, branch)
+					if branch == featureBranch {
+						for _, name := range prompts[1:] {
+							writePrompt(name)
+						}
+						return
+					}
+					// default branch: the remaining prompts live on the feature branch only
+					for _, name := range prompts[1:] {
+						_ = os.Remove(filepath.Join(inboxDir, name))
+					}
+				}
+				executor.ExecuteStub = func(
+					_ context.Context,
+					promptContent, _, _ string,
+				) error {
+					if strings.HasPrefix(promptContent, "/dark-factory:generate-prompts-for-spec") {
+						for _, name := range prompts {
+							writePrompt(name)
+						}
+						return nil
+					}
+					if strings.Contains(promptContent, prompts[2]) {
+						// the first prompt completed: the processor restored the default branch
+						switcher.current = "master"
+						for _, name := range prompts[1:] {
+							_ = os.Remove(filepath.Join(inboxDir, name))
+						}
+					}
+					return nil
+				}
+
+				specWithBranch := filepath.Join(specsDir, "021-branch-auto-approve.md")
+				Expect(os.WriteFile(
+					specWithBranch,
+					[]byte("---\nstatus: approved\nbranch: "+featureBranch+"\n---\n# Spec\n"),
+					0600,
+				)).To(Succeed())
+
+				sgBranch := generator.NewSpecGenerator(
+					executor,
+					containerChecker,
+					inboxDir,
+					completedDir,
+					specsDir,
+					logDir,
+					libtime.NewCurrentDateTime(),
+					&mocks.SpecSlugMigrator{},
+					"/dark-factory:generate-prompts-for-spec",
+					"",
+					0,
+					promptMgr,
+					true,
+					queueDir,
+					project.Name("test-project"),
+					switcher,
+				)
+
+				Expect(sgBranch.Generate(ctx, specWithBranch)).To(Succeed())
+
+				entries, err := os.ReadDir(queueDir)
+				Expect(err).NotTo(HaveOccurred())
+				Expect(entries).To(
+					HaveLen(len(prompts)),
+					"every prompt of the set must be approved",
+				)
+				Expect(switches).To(Equal([]string{featureBranch, featureBranch, "master"}))
+				Expect(switcher.current).To(
+					Equal("master"),
+					"the loop restores the branch it started on",
+				)
 			})
 		})
 	})

@@ -23,26 +23,6 @@ import (
 	"github.com/bborbe/dark-factory/pkg/spec"
 )
 
-// fakeBranchSwitcher stands in for the shared worktree's branch: the tests
-// change current to simulate the processor switching to the feature branch or
-// restoring the default branch, and onSwitch restores the worktree's files.
-type fakeBranchSwitcher struct {
-	current  string
-	onSwitch func(branch string)
-}
-
-func (f *fakeBranchSwitcher) CurrentBranch(_ context.Context) (string, error) {
-	return f.current, nil
-}
-
-func (f *fakeBranchSwitcher) Switch(_ context.Context, name string) error {
-	f.current = name
-	if f.onSwitch != nil {
-		f.onSwitch(name)
-	}
-	return nil
-}
-
 var _ = Describe("SpecGenerator", func() {
 	var (
 		ctx              context.Context
@@ -941,7 +921,8 @@ var _ = Describe("SpecGenerator", func() {
 					"151-branch-b.md",
 					"152-branch-c.md",
 				}
-				switcher := &fakeBranchSwitcher{current: "master"}
+				switcher := &mocks.BranchSwitcher{}
+				currentBranch := "master"
 				var switches []string
 				writePrompt := func(name string) {
 					Expect(os.WriteFile(
@@ -950,18 +931,23 @@ var _ = Describe("SpecGenerator", func() {
 						0600,
 					)).To(Succeed())
 				}
-				switcher.onSwitch = func(branch string) {
+				switcher.CurrentBranchStub = func(context.Context) (string, error) {
+					return currentBranch, nil
+				}
+				switcher.SwitchStub = func(_ context.Context, branch string) error {
+					currentBranch = branch
 					switches = append(switches, branch)
 					if branch == featureBranch {
 						for _, name := range prompts[1:] {
 							writePrompt(name)
 						}
-						return
+						return nil
 					}
 					// default branch: the remaining prompts live on the feature branch only
 					for _, name := range prompts[1:] {
 						_ = os.Remove(filepath.Join(inboxDir, name))
 					}
+					return nil
 				}
 				executor.ExecuteStub = func(
 					_ context.Context,
@@ -975,7 +961,7 @@ var _ = Describe("SpecGenerator", func() {
 					}
 					if strings.Contains(promptContent, prompts[2]) {
 						// the first prompt completed: the processor restored the default branch
-						switcher.current = "master"
+						currentBranch = "master"
 						for _, name := range prompts[1:] {
 							_ = os.Remove(filepath.Join(inboxDir, name))
 						}
@@ -1018,7 +1004,7 @@ var _ = Describe("SpecGenerator", func() {
 					"every prompt of the set must be approved",
 				)
 				Expect(switches).To(Equal([]string{featureBranch, featureBranch, "master"}))
-				Expect(switcher.current).To(
+				Expect(currentBranch).To(
 					Equal("master"),
 					"the loop restores the branch it started on",
 				)

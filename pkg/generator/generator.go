@@ -32,6 +32,8 @@ type SpecGenerator interface {
 	Generate(ctx context.Context, specPath string) error
 }
 
+//counterfeiter:generate -o ../../mocks/branch-switcher.go --fake-name BranchSwitcher . BranchSwitcher
+
 // BranchSwitcher switches the shared worktree between branches. The branch
 // workflow's processor switches the worktree to the feature branch while a
 // prompt executes and restores the default branch when it completes, so the

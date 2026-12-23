@@ -12,6 +12,7 @@ Please choose versions by [Semantic Versioning](http://semver.org/).
 
 ## v0.201.8
 
+- fix: auto-approve approves generated prompts on the branch that owns them, so remaining prompts of a set are no longer stranded after the branch workflow restores the default branch; the branch workflow switches back to a feature branch that still has queued prompts after the restore so they execute
 - docs: name the new code and vault folders in docs and scenarios
 
 ## v0.201.7

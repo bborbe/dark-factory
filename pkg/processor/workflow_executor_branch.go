@@ -288,10 +288,47 @@ func (e *branchWorkflowExecutor) Complete(
 		}
 	}
 
+	// Check for remaining queued prompts on the feature branch while the worktree
+	// is still on it: after restoreDefaultBranch the worktree is on the default
+	// branch, where prompts approved on the feature branch are invisible.
+	hasQueuedOnBranch := false
+	if featureBranch != "" {
+		hasMore, err := e.deps.PromptManager.HasQueuedPromptsOnBranch(
+			ctx, featureBranch, completedPath,
+		)
+		if err != nil {
+			log.From(ctx).Warn(
+				"failed to check queued prompts on branch",
+				"branch", featureBranch,
+				"error", err,
+			)
+		} else {
+			hasQueuedOnBranch = hasMore
+		}
+	}
+
 	e.restoreDefaultBranch(ctx)
 
 	if featureBranch == "" {
 		return nil
+	}
+
+	// The restore leaves the worktree on the default branch; when the feature
+	// branch still has queued prompts, switch back so the processor's queue scan
+	// sees them and the next prompt executes instead of the daemon idling.
+	if hasQueuedOnBranch {
+		if err := e.deps.Brancher.Switch(ctx, featureBranch); err != nil {
+			log.From(ctx).Warn(
+				"failed to switch back to branch with queued prompts",
+				"branch", featureBranch,
+				"error", err,
+			)
+		} else {
+			log.From(ctx).Info(
+				"switched back to branch with queued prompts",
+				"branch", featureBranch,
+			)
+		}
 	}
 
 	if e.deps.PR {

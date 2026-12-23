@@ -32,6 +32,18 @@ type SpecGenerator interface {
 	Generate(ctx context.Context, specPath string) error
 }
 
+//counterfeiter:generate -o ../../mocks/branch-switcher.go --fake-name BranchSwitcher . BranchSwitcher
+
+// BranchSwitcher switches the shared worktree between branches. The branch
+// workflow's processor switches the worktree to the feature branch while a
+// prompt executes and restores the default branch when it completes, so the
+// auto-approve loop must resolve the branch that owns a prompt before it
+// touches the prompt's file.
+type BranchSwitcher interface {
+	CurrentBranch(ctx context.Context) (string, error)
+	Switch(ctx context.Context, name string) error
+}
+
 // dockerSpecGenerator implements SpecGenerator using the Docker executor.
 type dockerSpecGenerator struct {
 	projectName            project.Name
@@ -49,6 +61,7 @@ type dockerSpecGenerator struct {
 	promptManager          PromptManager
 	autoApprovePrompts     bool
 	queueDir               string // in-progress dir; prompts are approved into here
+	brancher               BranchSwitcher
 }
 
 // NewSpecGenerator creates a new SpecGenerator that runs the /generate-prompts-for-spec command.
@@ -69,6 +82,7 @@ func NewSpecGenerator(
 	autoApprovePrompts bool,
 	queueDir string,
 	projectName project.Name,
+	brancher BranchSwitcher,
 ) SpecGenerator {
 	return &dockerSpecGenerator{
 		projectName:            projectName,
@@ -86,6 +100,7 @@ func NewSpecGenerator(
 		promptManager:          pm,
 		autoApprovePrompts:     autoApprovePrompts,
 		queueDir:               queueDir,
+		brancher:               brancher,
 	}
 }
 
@@ -297,7 +312,7 @@ func (g *dockerSpecGenerator) finalizePrompted(
 
 	// Auto-approve generated prompts if configured. Runs AFTER spec is "prompted" so audit
 	// failure leaves the spec visible to the user in "prompted" state. No-op when disabled.
-	g.autoApproveGeneratedPrompts(ctx, specBasename, newFiles)
+	g.autoApproveGeneratedPrompts(ctx, specBasename, specBranch, newFiles)
 
 	return nil
 }
@@ -377,9 +392,19 @@ func (g *dockerSpecGenerator) linkPromptsToSpec(
 // On audit pass: moves the prompt from inbox to queue and marks it approved.
 // On audit failure: logs the failure and stops processing remaining prompts for this spec.
 // Returns nothing — audit failure is non-fatal; the spec stays in "prompted" state.
+//
+// The processor shares this worktree with the generator: on the branch workflow it
+// switches the worktree to the feature branch while a prompt executes and restores
+// the default branch when that prompt completes. A generated prompt therefore lives
+// on the branch that owns it (the spec's branch), not necessarily on the branch
+// currently checked out, so each iteration switches the worktree to the owning
+// branch when the prompt's file is missing from the checked-out branch. The
+// loop leaves the worktree on that branch — the queued prompts live there and
+// the processor's queue scan picks them up.
 func (g *dockerSpecGenerator) autoApproveGeneratedPrompts(
 	ctx context.Context,
 	specBasename string,
+	specBranch string,
 	newFiles []string,
 ) {
 	if !g.autoApprovePrompts {
@@ -399,6 +424,8 @@ func (g *dockerSpecGenerator) autoApproveGeneratedPrompts(
 			return
 		}
 		promptBasename := filepath.Base(promptPath)
+
+		g.switchToOwningBranch(ctx, specBranch, promptPath, promptBasename)
 
 		if _, statErr := os.Stat(promptPath); os.IsNotExist(statErr) {
 			slog.Info(
@@ -430,6 +457,11 @@ func (g *dockerSpecGenerator) autoApproveGeneratedPrompts(
 			return
 		}
 
+		// The audit runs for minutes; the processor may restore the default branch
+		// while it is in flight. Re-check the owning branch before touching the
+		// prompt file so the approve step lands on the branch that owns it.
+		g.switchToOwningBranch(ctx, specBranch, promptPath, promptBasename)
+
 		if approveErr := g.approvePromptFromInbox(ctx, promptPath, promptBasename); approveErr != nil {
 			slog.Error(
 				"auto-approve: approve step failed after audit pass",
@@ -442,6 +474,60 @@ func (g *dockerSpecGenerator) autoApproveGeneratedPrompts(
 
 		slog.Info("auto-approve: approved generated prompt", "prompt", promptBasename)
 	}
+}
+
+// currentBranch returns the branch currently checked out in the worktree, or ""
+// when no brancher is configured or the branch cannot be resolved.
+func (g *dockerSpecGenerator) currentBranch(ctx context.Context) string {
+	if g.brancher == nil {
+		return ""
+	}
+	branch, err := g.brancher.CurrentBranch(ctx)
+	if err != nil {
+		slog.Warn("auto-approve: resolve current branch failed", "error", err)
+		return ""
+	}
+	return branch
+}
+
+// switchToOwningBranch switches the shared worktree to the branch that owns the
+// prompt when the prompt file is not present on the branch currently checked
+// out — the processor restored the default branch while the auto-approve loop
+// was running, and the remaining prompts live on the feature branch only. The
+// loop leaves the worktree on the owning branch when it switches: the approved
+// prompts are queued there, so the processor's next queue scan picks them up,
+// and no deferred switch can move the worktree out from under a prompt the
+// processor has since started.
+func (g *dockerSpecGenerator) switchToOwningBranch(
+	ctx context.Context,
+	owningBranch string,
+	promptPath string,
+	promptBasename string,
+) {
+	if g.brancher == nil || owningBranch == "" {
+		return
+	}
+	if _, err := os.Stat(promptPath); err == nil {
+		return
+	}
+	current := g.currentBranch(ctx)
+	if current == "" || current == owningBranch {
+		return
+	}
+	if err := g.brancher.Switch(ctx, owningBranch); err != nil {
+		slog.Warn(
+			"auto-approve: switch to owning branch failed",
+			"branch", owningBranch,
+			"prompt", promptBasename,
+			"error", err,
+		)
+		return
+	}
+	slog.Info(
+		"auto-approve: switched to branch that owns the prompt",
+		"branch", owningBranch,
+		"prompt", promptBasename,
+	)
 }
 
 // approvePromptFromInbox moves a prompt from inbox to the queue and marks it approved.

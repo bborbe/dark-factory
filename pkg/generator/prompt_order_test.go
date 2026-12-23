@@ -140,7 +140,7 @@ func runApproveCycle(t *testing.T, iteration int) map[string]int {
 		autoApprovePrompts: true,
 		queueDir:           queueDir,
 	}
-	sg.autoApproveGeneratedPrompts(ctx, "spec-order-test", newFiles)
+	sg.autoApproveGeneratedPrompts(ctx, "spec-order-test", "", newFiles)
 
 	return queuedNumbers(t, iteration, queueDir)
 }

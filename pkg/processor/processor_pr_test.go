@@ -224,7 +224,9 @@ var _ = Describe("Processor", func() {
 
 			// Verify body is the default apart from the Task line (no issue)
 			_, _, body, _ := prCreator.CreateArgsForCall(0)
-			Expect(body).To(Equal("Task: b38997a4-7cee-48a3-8646-b65025da25b0\n\nAutomated by dark-factory"))
+			Expect(
+				body,
+			).To(Equal("Task: b38997a4-7cee-48a3-8646-b65025da25b0\n\nAutomated by dark-factory"))
 
 			cancel()
 		})
@@ -280,7 +282,9 @@ var _ = Describe("Processor", func() {
 			}, 2*time.Second, 50*time.Millisecond).Should(Equal(1))
 
 			_, _, body, _ := prCreator.CreateArgsForCall(0)
-			Expect(body).To(Equal("Task: b38997a4-7cee-48a3-8646-b65025da25b0\n\nAutomated by dark-factory"))
+			Expect(
+				body,
+			).To(Equal("Task: b38997a4-7cee-48a3-8646-b65025da25b0\n\nAutomated by dark-factory"))
 			Expect(body).NotTo(ContainSubstring("Issue:"))
 
 			cancel()

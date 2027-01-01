@@ -184,7 +184,9 @@ var _ = Describe("Processor", func() {
 			// Verify PR was created
 			_, title, body, _ := prCreator.CreateArgsForCall(0)
 			Expect(title).To(Equal("Add new feature"))
-			Expect(body).To(Equal("Task: b38997a4-7cee-48a3-8646-b65025da25b0\n\nAutomated by dark-factory"))
+			Expect(
+				body,
+			).To(Equal("Task: b38997a4-7cee-48a3-8646-b65025da25b0\n\nAutomated by dark-factory"))
 
 			// Verify worktree was removed
 			Expect(cloner.RemoveCallCount()).To(BeNumerically(">=", 1))
